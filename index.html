@@ -3,611 +3,769 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>3trees シフト調整</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10231c">
+<title>3trees シフト・勤怠</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0f1117;--s1:#1a1d27;--s2:#22263a;--bd:#2a2f4a;--ac:#5b8cff;--gr:#3ddc84;--am:#f5a623;--re:#ff5566;--tx:#e8eaf0;--mu:#6b7299}
+:root{
+  --bg:#10231c; --s1:#173027; --s2:#1e3b31; --bd:#2c4c40; --tx:#efe8d8; --mu:#94a99f;
+  --brass:#c8a15a; --ok:#7fb08a; --ng:#d06a58;
+  --A:#c8a15a; --B:#7fb08a; --C:#b07aa1; --D:#69a6b8; --X:#d06a58;
+  --mincho:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --sans:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--tx);font-family:-apple-system,"Hiragino Sans",sans-serif;font-size:14px;min-height:100vh;padding-bottom:40px}
-button{font-family:inherit;cursor:pointer}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--tx);font-family:var(--sans);font-size:15px;line-height:1.5;min-height:100vh;
+  padding-top:env(safe-area-inset-top,0px)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.hidden{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px}
 
-/* SETUP */
-#setup{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px}
-.setup-card{background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:28px;width:100%;max-width:480px}
-.setup-card h1{font-size:18px;font-weight:800;margin-bottom:6px}
-.setup-card h1 span{color:var(--ac)}
-.setup-desc{font-size:13px;color:var(--mu);line-height:1.7;margin-bottom:20px}
-.setup-desc b{color:var(--am)}
-.setup-label{font-size:12px;color:var(--mu);font-weight:600;margin-bottom:6px}
-#url-input{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:10px 12px;color:var(--tx);font-size:13px;outline:none;margin-bottom:12px;font-family:inherit}
-#connect-btn{width:100%;background:var(--ac);color:#fff;border:none;border-radius:8px;padding:12px;font-size:15px;font-weight:700}
-#setup-err{margin-top:10px;font-size:13px;color:var(--re);font-weight:600;min-height:20px}
+/* ログイン・接続 */
+.gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+.gate-card{width:100%;max-width:420px}
+.brand{font-family:var(--mincho);font-weight:800;font-size:30px;letter-spacing:.06em;color:var(--brass)}
+.brand-sub{font-size:13px;color:var(--mu);margin:2px 0 26px}
+.field-label{font-size:13px;color:var(--mu);margin:16px 0 8px}
+.names{display:flex;flex-wrap:wrap;gap:8px}
+.name-chip{padding:9px 16px;border-radius:22px;border:1px solid var(--bd);background:var(--s1);font-weight:600}
+.name-chip[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#1b1408}
+.text-in{width:100%;background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:12px;font-size:16px}
+.pin-in{letter-spacing:.5em;font-size:22px;text-align:center}
+.btn-main{width:100%;margin-top:18px;background:var(--brass);color:#1b1408;border-radius:12px;padding:14px;font-size:16px;font-weight:800}
+.btn-main:disabled{opacity:.4;cursor:default}
+.err{color:var(--ng);font-size:14px;font-weight:600;margin-top:12px;min-height:21px}
 
-/* APP */
-#app{display:none}
+/* ヘッダー */
+#top{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--bd)}
+.top-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0 8px}
+.top-brand{font-family:var(--mincho);font-weight:800;font-size:19px;color:var(--brass);letter-spacing:.05em}
+.top-who{font-size:13px;color:var(--mu);display:flex;align-items:center;gap:10px}
+.top-who b{color:var(--tx)}
+.link-btn{font-size:13px;color:var(--mu);text-decoration:underline;text-underline-offset:3px;padding:4px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-bottom:10px;border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+.mode-btn{padding:10px 0;font-weight:700;color:var(--mu);background:var(--s1)}
+.mode-btn[aria-pressed="true"]{background:var(--s2);color:var(--tx);box-shadow:inset 0 -3px 0 var(--brass)}
+.save-state{font-size:12px;color:var(--mu);display:flex;align-items:center;gap:6px}
+.save-state .dot{width:7px;height:7px;border-radius:50%;background:var(--bd)}
 
-/* TOAST */
-#toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:10px;font-weight:700;font-size:13px;z-index:200;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.5);display:none}
+/* 共通 */
+.section{margin-top:18px}
+.h2{font-family:var(--mincho);font-weight:800;font-size:18px;margin-bottom:10px}
+.panel{background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:14px}
+.muted{color:var(--mu);font-size:13px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{padding:8px 14px;border-radius:20px;border:1px solid var(--bd);background:var(--s1);color:var(--mu);font-weight:600;font-size:14px}
+.seg button[aria-pressed="true"]{border-color:var(--brass);color:var(--tx);background:var(--s2)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 
-/* HEADER */
-#header{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px solid var(--bd);padding:14px 16px 10px}
-.header-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.header-title{font-size:16px;font-weight:800}
-.header-title span{color:var(--ac)}
-.header-meta{font-size:11px;color:var(--mu);margin-top:3px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.dot{width:6px;height:6px;border-radius:50%;display:inline-block;flex-shrink:0}
-#summary-btn{background:var(--ac);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;flex-shrink:0}
+/* シフト入力 */
+.stats{display:flex;gap:14px;font-size:14px;color:var(--mu)}
+.stats b{color:var(--tx);font-size:17px}
+.btn-confirm{background:var(--ok);color:#10231c;border-radius:10px;padding:9px 18px;font-weight:800}
+.btn-ghost{border:1px solid var(--bd);border-radius:10px;padding:8px 14px;color:var(--mu);font-weight:600}
+.confirmed-note{font-size:13px;color:var(--ok);font-weight:600}
+.cal{margin-top:12px;display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.wd{font-size:12px;text-align:center;padding:6px 0;border-radius:8px;color:var(--mu);font-weight:700;background:var(--s1)}
+.wd.sun{color:#e48b7c}.wd.sat{color:#8fb7e0}
+.wd:disabled{opacity:.4}
+.day{position:relative;aspect-ratio:1/1.08;border-radius:10px;border:1px solid var(--bd);background:var(--s1);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:background-color .12s}
+.day .n{font-family:var(--mincho);font-weight:800;font-size:17px;line-height:1}
+.day .k{font-size:11px;font-weight:800;line-height:1;min-height:11px}
+.day.sun .n{color:#e48b7c}.day.sat .n{color:#8fb7e0}
+.day.today{box-shadow:0 0 0 2px var(--tx) inset}
+.day:disabled{opacity:.32;cursor:default}
+.day.p-A{background:var(--A);border-color:var(--A);color:#1b1408}
+.day.p-B{background:var(--B);border-color:var(--B);color:#0f2018}
+.day.p-C{background:var(--C);border-color:var(--C);color:#1d0f19}
+.day.p-D{background:var(--D);border-color:var(--D);color:#0b1d22}
+.day.p-X{background:repeating-linear-gradient(135deg,rgba(208,106,88,.28) 0 6px,rgba(208,106,88,.12) 6px 12px);border-color:var(--X)}
+.day.p-A .n,.day.p-B .n,.day.p-C .n,.day.p-D .n{color:inherit}
+.day .ot{position:absolute;top:3px;right:4px;font-size:10px;line-height:1}
+.blank{aspect-ratio:1/1.08}
+.hint{font-size:13px;color:var(--mu);margin-top:10px}
+#palette{position:sticky;bottom:0;z-index:30;margin:14px -14px 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));
+  background:rgba(16,35,28,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--bd)}
+.brushes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.brush{border-radius:10px;padding:7px 2px 6px;border:2px solid transparent;background:var(--s1);text-align:center}
+.brush .bk{display:block;font-weight:800;font-size:16px}
+.brush .bt{display:block;font-size:10px;color:var(--mu);white-space:nowrap}
+.brush[aria-pressed="true"]{border-color:var(--tx)}
+.brush.b-A .bk{color:var(--A)}.brush.b-B .bk{color:var(--B)}.brush.b-C .bk{color:var(--C)}.brush.b-D .bk{color:var(--D)}
+.brush.b-X .bk{color:var(--X)}.brush.b-OT .bk{color:#f0c065}
+.status-list{display:flex;flex-direction:column}
+.status-row{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;border-bottom:1px solid var(--bd);gap:8px;font-size:14px;text-align:left;width:100%}
+.status-row:last-child{border-bottom:none}
+.tag{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px}
+.tag.ok{background:rgba(127,176,138,.16);color:var(--ok)}
+.tag.ng{background:rgba(208,106,88,.14);color:var(--ng)}
+.tag.mid{background:rgba(200,161,90,.16);color:var(--brass)}
 
-/* 月切り替え */
-#month-bar{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--bd);background:var(--s2);overflow-x:auto;-webkit-overflow-scrolling:touch}
-#month-bar::-webkit-scrollbar{display:none}
-.month-btn{flex-shrink:0;padding:6px 14px;border-radius:20px;border:1.5px solid var(--bd);background:var(--bg);color:var(--mu);font-weight:600;font-size:13px;white-space:nowrap}
-.month-btn.active{background:var(--ac);border-color:var(--ac);color:#fff}
+/* 出退勤 */
+.today-date{font-family:var(--mincho);font-weight:800;font-size:24px}
+.plan{margin-top:6px;font-size:14px}
+.plan .key{display:inline-block;min-width:22px;text-align:center;border-radius:6px;font-weight:800;padding:0 6px;margin-right:6px;color:#10231c}
+.alert{margin-top:12px;border:1px solid var(--brass);border-radius:12px;padding:12px;font-size:14px;background:rgba(200,161,90,.08)}
+.form{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.form label{font-size:13px;color:var(--mu);display:block;margin-bottom:6px}
+.form input[type=time],.form input[type=date],.form select{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:11px;font-size:17px}
+.form textarea{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:10px;font-size:15px;min-height:70px;resize:vertical}
+.geo{border-radius:10px;padding:11px 12px;font-size:14px;background:var(--s2);border:1px solid var(--bd)}
+.geo.in{border-color:var(--ok);color:var(--ok)}.geo.out{border-color:var(--ng);color:var(--ng)}
+.btn-geo{border:1px solid var(--brass);color:var(--brass);border-radius:10px;padding:11px;font-weight:700;width:100%}
+.done{font-size:14px;line-height:1.8}
+.done b{font-size:16px}
+.rec-list{display:flex;flex-direction:column}
+.rec{display:grid;grid-template-columns:70px 1fr auto;gap:8px;padding:9px 0;border-bottom:1px solid var(--bd);font-size:14px;align-items:baseline}
+.rec:last-child{border-bottom:none}
+.rec .d{color:var(--mu);font-size:13px}
+.rec .note{grid-column:2/4;font-size:12px;color:var(--mu)}
 
-/* DIAG */
-#diag{display:none;margin-top:8px;background:#0a0c14;border:1px solid var(--bd);border-radius:8px;padding:8px;max-height:150px;overflow-y:auto}
-.diag-line{font-size:10px;font-family:monospace;line-height:1.6}
-
-/* LEGEND */
-#legend{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--bd)}
-.leg{background:var(--s2);border:1px solid var(--bd);border-radius:6px;padding:4px 10px;font-size:11px;color:var(--mu)}
-.leg b{color:var(--ac)}
-
-/* TABS */
-#tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;border-bottom:1px solid var(--bd);-webkit-overflow-scrolling:touch}
-#tabs::-webkit-scrollbar{display:none}
-.tab{flex-shrink:0;padding:6px 14px;border-radius:20px;border:1.5px solid var(--bd);background:var(--s2);color:var(--mu);font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px}
-.tab.active{background:var(--ac);border-color:var(--ac);color:#fff}
-.badge{background:rgba(61,220,132,.2);color:var(--gr);border-radius:4px;padding:1px 5px;font-size:10px;font-weight:700}
-
-/* CARD */
-#card-wrap{padding:12px 16px}
-.card{background:var(--s1);border:1px solid var(--bd);border-radius:10px;overflow:hidden}
-.card-head{padding:12px 14px;background:var(--s2);border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
-.card-name{font-size:17px;font-weight:700}
-.card-stats{font-size:12px;color:var(--mu);margin-top:2px;display:flex;gap:12px;flex-wrap:wrap}
-.confirmed-badge{background:rgba(61,220,132,.12);border:1px solid var(--gr);color:var(--gr);border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700}
-#confirm-btn{background:var(--gr);color:#0f1117;border:none;border-radius:8px;padding:8px 20px;font-size:14px;font-weight:800;box-shadow:0 0 16px rgba(61,220,132,.3)}
-#edit-btn{background:transparent;border:1px solid var(--bd);color:var(--mu);border-radius:8px;padding:6px 12px;font-size:12px}
-.card-notice{padding:10px 14px;background:rgba(61,220,132,.06);border-top:1px solid var(--bd);font-size:12px;color:var(--gr);text-align:center}
-
-/* GRID */
-.grid-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-table{border-collapse:collapse;width:100%}
-th,td{border-bottom:1px solid var(--bd)}
-th.lbl{min-width:72px;text-align:left;padding:6px 12px;font-size:10px;color:var(--mu);position:sticky;left:0;background:var(--s2);z-index:5}
-th.day{min-width:33px;text-align:center;padding:5px 1px;font-size:10px}
-td.lbl{padding:5px 12px;position:sticky;left:0;background:var(--s1);z-index:3;border-right:1px solid var(--bd)}
-td.lbl.ot{background:rgba(245,166,35,.06)}
-td.cell{text-align:center;padding:2px 1px}
-.sat{background:rgba(91,140,255,.08)}
-.sun{background:rgba(255,85,102,.08)}
-button.ox{width:28px;height:28px;border-radius:6px;border:1.5px solid var(--bd);background:transparent;color:transparent;font-size:14px;display:flex;align-items:center;justify-content:center;margin:0 auto;font-family:inherit}
-button.ox.m{background:rgba(61,220,132,.12);border-color:var(--gr);color:var(--gr)}
-button.ox.x{background:rgba(255,85,102,.12);border-color:var(--re);color:var(--re)}
-button.ox.o{background:rgba(245,166,35,.15);border-color:var(--am);color:var(--am)}
-button.ox:disabled{opacity:.65;cursor:default}
-
-/* STATUS */
-#status-wrap{padding:0 16px 8px}
-.status-card{background:var(--s1);border:1px solid var(--bd);border-radius:10px;overflow:hidden}
-.status-head{padding:10px 14px;background:var(--s2);border-bottom:1px solid var(--bd);font-size:12px;font-weight:700;color:var(--mu)}
-.status-row{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;flex-wrap:wrap;gap:4px}
-.status-row:not(:last-child){border-bottom:1px solid var(--bd)}
-.status-name{display:flex;align-items:center;gap:10px;font-weight:600}
-.status-stats{display:flex;gap:10px;font-size:12px;color:var(--mu);flex-wrap:wrap;justify-content:flex-end}
-.st-badge{border-radius:5px;padding:2px 8px;font-size:11px;font-weight:700}
-
-/* MODAL */
-#modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:100;align-items:flex-end}
-#modal-overlay.open{display:flex}
-#modal{background:var(--s1);border-radius:20px 20px 0 0;padding:20px 16px 36px;width:100%;max-height:80vh;overflow-y:auto}
-#modal h2{font-size:15px;font-weight:700;margin-bottom:14px}
-#summary-text{width:100%;height:260px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:10px;font-size:12px;font-family:monospace;resize:none;line-height:1.7}
-.modal-btns{display:flex;gap:8px;margin-top:12px}
-.modal-btns button{flex:1;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);font-size:14px;font-weight:600}
-.modal-btns .cp{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}
+/* トースト・モーダル */
+#toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:100;
+  padding:10px 18px;border-radius:12px;font-weight:700;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.4);max-width:92vw;text-align:center}
+#modal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center}
+#modal .sheet{background:var(--s1);border-radius:18px 18px 0 0;width:100%;max-width:560px;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+#modal textarea{width:100%;height:50vh;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px;font-size:13px;line-height:1.7}
+.modal-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.modal-btns button{padding:12px;border-radius:10px;font-weight:700;border:1px solid var(--bd)}
+.modal-btns .cp{background:var(--brass);border-color:var(--brass);color:#1b1408}
+.foot{text-align:center;font-size:11px;color:var(--bd);padding:24px 0 30px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 
-<div id="setup">
-  <div class="setup-card">
-    <h1>3trees <span>シフト調整</span></h1>
-    <p class="setup-desc">Google Apps Script の Web App URL を貼り付けてください。<br><b>script.google.com → デプロイ → ウェブアプリ → URLをコピー</b></p>
-    <div class="setup-label">Web App URL</div>
-    <input id="url-input" type="url" placeholder="https://script.google.com/macros/s/...../exec">
-    <button id="connect-btn" onclick="connect()">接続して開始</button>
-    <div id="setup-err"></div>
+<!-- 接続（GASのURLが未設定のときだけ） -->
+<section id="v-setup" class="gate hidden">
+  <div class="gate-card">
+    <div class="brand">3TREES</div>
+    <div class="brand-sub">シフト・勤怠</div>
+    <div class="field-label">Apps Script のウェブアプリURL</div>
+    <input id="url-input" class="text-in" type="url" placeholder="https://script.google.com/macros/s/…/exec">
+    <button class="btn-main" onclick="saveUrl()">接続する</button>
+    <div id="setup-err" class="err"></div>
   </div>
-</div>
+</section>
 
-<div id="app">
-  <div id="toast"></div>
+<!-- ログイン -->
+<section id="v-login" class="gate hidden">
+  <div class="gate-card">
+    <div class="brand">3TREES</div>
+    <div class="brand-sub">シフト・勤怠</div>
+    <div class="field-label">名前</div>
+    <div id="login-names" class="names"><span class="muted">読み込み中…</span></div>
+    <div class="field-label">PIN</div>
+    <input id="pin-input" class="text-in pin-in" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8"
+      onkeydown="if(event.key==='Enter')doLogin()">
+    <button id="login-btn" class="btn-main" onclick="doLogin()">ログイン</button>
+    <div id="login-err" class="err"></div>
+    <button class="link-btn" style="margin-top:20px" onclick="resetUrl()">接続先を変更</button>
+  </div>
+</section>
 
-  <div id="header">
-    <div class="header-row">
-      <div>
-        <div class="header-title">3trees <span>シフト調整</span></div>
-        <div class="header-meta">
-          <span id="confirmed-count">確定 0/5名</span>
-          <span style="display:flex;align-items:center;gap:4px">
-            <span class="dot" id="save-dot" style="background:var(--bd)"></span>
-            <span id="save-label">—</span>
-          </span>
-          <button onclick="reload()" style="background:transparent;border:1px solid var(--bd);color:var(--mu);border-radius:6px;padding:2px 8px;font-size:11px">🔄 更新</button>
-          <button onclick="toggleDiag()" style="background:transparent;border:1px solid var(--bd);color:var(--mu);border-radius:6px;padding:2px 8px;font-size:11px">🔍 診断</button>
-          <button onclick="changeUrl()" style="background:transparent;border:1px solid var(--bd);color:var(--mu);border-radius:6px;padding:2px 8px;font-size:11px">⚙ URL変更</button>
-        </div>
+<!-- アプリ -->
+<div id="v-app" class="hidden">
+  <header id="top">
+    <div class="wrap">
+      <div class="top-row">
+        <div class="top-brand">3TREES</div>
+        <div class="top-who"><span><b id="me-name"></b> さん</span><button class="link-btn" onclick="logout()">ログアウト</button></div>
       </div>
-      <button id="summary-btn" onclick="openModal()">まとめ</button>
+      <div class="modes" role="group" aria-label="モード">
+        <button class="mode-btn" data-mode="shift" onclick="setMode('shift')">シフト入力</button>
+        <button class="mode-btn" data-mode="att" onclick="setMode('att')">出退勤</button>
+      </div>
     </div>
-    <div id="diag"></div>
-  </div>
+  </header>
 
-  <!-- 月切り替えバー -->
-  <div id="month-bar"></div>
+  <!-- シフト入力 -->
+  <main id="m-shift" class="wrap hidden">
+    <div class="section row">
+      <div id="month-seg" class="seg" role="group" aria-label="月"></div>
+      <div class="save-state"><span class="dot" id="save-dot"></span><span id="save-label"></span></div>
+    </div>
+    <div id="admin-staff" class="section hidden">
+      <div class="muted" style="margin-bottom:8px">表示するスタッフ</div>
+      <div id="staff-seg" class="seg" role="group" aria-label="スタッフ"></div>
+    </div>
+    <div class="section">
+      <div class="row">
+        <div class="stats"><span>出勤可 <b id="st-work">0</b>日</span><span>残業可 <b id="st-ot">0</b>日</span></div>
+        <div id="confirm-area"></div>
+      </div>
+      <div id="cal" class="cal" aria-label="カレンダー"></div>
+      <p id="cal-hint" class="hint"></p>
+    </div>
+    <div id="palette">
+      <div class="brushes" role="group" aria-label="入力するパターン" id="brushes"></div>
+    </div>
+    <div class="section">
+      <div class="row" style="margin-bottom:6px">
+        <h2 class="h2" style="margin:0">全員の状況</h2>
+        <button id="summary-btn" class="btn-ghost hidden" onclick="openShiftSummary()">まとめをコピー</button>
+      </div>
+      <div class="panel"><div id="status-list" class="status-list"></div></div>
+    </div>
+  </main>
 
-  <div id="legend"></div>
-  <div id="tabs"></div>
-  <div id="card-wrap"></div>
-  <div id="status-wrap"></div>
+  <!-- 出退勤 -->
+  <main id="m-att" class="wrap hidden">
+    <div id="att-me" class="section panel">
+      <div class="row">
+        <div class="today-date" id="att-date"></div>
+        <span id="att-status" class="tag"></span>
+      </div>
+      <div class="plan" id="att-plan"></div>
+      <div id="att-open" class="alert hidden"></div>
+    </div>
+    <div id="att-forms" class="section">
+      <div id="att-seg" class="seg" role="group" aria-label="送信の種類">
+        <button data-tab="in" onclick="setAttTab('in')">出勤</button>
+        <button data-tab="out" onclick="setAttTab('out')">退勤</button>
+        <button data-tab="absent" onclick="setAttTab('absent')">欠勤</button>
+      </div>
+      <div id="att-form" class="panel" style="margin-top:10px"></div>
+    </div>
+    <div class="section">
+      <div class="row" style="margin-bottom:6px">
+        <h2 class="h2" style="margin:0">記録</h2>
+        <div id="rec-month-seg" class="seg"></div>
+      </div>
+      <div id="rec-admin" class="hidden" style="margin-bottom:10px">
+        <select id="rec-name" class="text-in" style="padding:9px" onchange="loadRecords()"></select>
+      </div>
+      <div class="panel"><div id="rec-totals" class="muted" style="margin-bottom:6px"></div><div id="rec-list" class="rec-list"></div></div>
+      <button id="rec-copy" class="btn-ghost hidden" style="margin-top:10px;width:100%" onclick="openAttSummary()">勤怠まとめをコピー</button>
+    </div>
+  </main>
+  <div class="foot">v20261130</div>
 </div>
 
-<div id="modal-overlay" onclick="if(event.target===this)closeModal()">
-  <div id="modal">
-    <h2 id="modal-title">📋 シフトまとめ</h2>
-    <textarea id="summary-text" readonly></textarea>
-    <div class="modal-btns">
-      <button onclick="closeModal()">閉じる</button>
-      <button class="cp" onclick="copyText()">コピー</button>
-    </div>
+<div id="toast" class="hidden" role="status"></div>
+<div id="modal" class="hidden" onclick="if(event.target===this)closeModal()">
+  <div class="sheet">
+    <h2 class="h2" id="modal-title"></h2>
+    <textarea id="modal-text" readonly></textarea>
+    <div class="modal-btns"><button onclick="closeModal()">閉じる</button><button class="cp" onclick="copyModal()">コピー</button></div>
   </div>
 </div>
 
 <script>
-const SHIFTS=[
-  {k:"A",label:"A",time:"19:00-3:00",ot:false},
-  {k:"B",label:"B",time:"19:00-23:30",ot:false},
-  {k:"C",label:"C",time:"20/21-1/2:00",ot:false},
-  {k:"D",label:"D",time:"22:00-3:00",ot:false},
-  {k:"OT",label:"残業可",time:"",ot:true},
+/* ===== 設定 ===== */
+// GASのURLをここに書くと、スタッフは接続画面を見ずにログインできる（空なら初回に入力）
+const GAS_URL_FIXED = "";
+const LS_URL = "shift3trees_gasurl", LS_AUTH = "shift3trees_auth", LS_MODE = "shift3trees_mode";
+const SHIFTS = [
+  { k: "A", time: "19:00-3:00" },
+  { k: "B", time: "19:00-23:30" },
+  { k: "C", time: "20/21-1/2:00" },
+  { k: "D", time: "22:00-3:00" },
 ];
-const NAMES=["まゆこ","まゆ","春希","喜歩","あゆむ","れい","ゆき"];
-const URL_LS="shift3trees_gasurl";
-const WD=["日","月","火","水","木","金","土"];
+const KEYS = ["A", "B", "C", "D"];
+const WD = ["日", "月", "火", "水", "木", "金", "土"];
 
-let GAS_URL="";
-let curYear=2026, curMonth=8;   // 初期月
-let all={};
-let currentTab=0;
-let diagLines=[];
-let showDiag=false;
+/* ===== 状態 ===== */
+let GAS_URL = "", auth = null, boot = null, mode = "shift";
+const S = { month: null, data: {}, days: 30, lockedDays: 0, editable: true, viewName: null, brush: "A", dirty: new Set(), timer: null, saving: false };
+const A = { tab: "in", today: null, geo: null, geoCheck: null, recYm: null };
 
-// ── 月ユーティリティ ───────────────────────────
-function daysInMonth(y,m){ return new Date(y,m,0).getDate(); }
-function monthKey(y,m){ return y+"_"+String(m).padStart(2,"0"); }
-function dayWd(d){ return WD[new Date(curYear,curMonth-1,d).getDay()]; }
-function dayType(d){ const w=new Date(curYear,curMonth-1,d).getDay(); return w===0?"sun":w===6?"sat":""; }
-function nextVal(cur,ot){ if(ot) return cur==="o"?null:"o"; return cur===null?"o":cur==="o"?"x":null; }
-function cntWork(data){ let n=0; const days=daysInMonth(curYear,curMonth); for(let d=0;d<days;d++) if(["A","B","C","D"].some(k=>data[k][d]==="o"))n++; return n; }
-function cntOT(data){ return data.OT.filter(v=>v==="o").length; }
+/* ===== 共通 ===== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = n => String(n).padStart(2, "0");
+function show(id) { ["v-setup", "v-login", "v-app"].forEach(v => $(v).classList.toggle("hidden", v !== id)); }
+function toast(msg, kind = "ok") {
+  const el = $("toast");
+  el.textContent = msg;
+  el.style.background = kind === "err" ? "var(--ng)" : kind === "info" ? "var(--brass)" : "var(--ok)";
+  el.style.color = kind === "err" ? "#fff" : "#10231c";
+  el.classList.remove("hidden");
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add("hidden"), kind === "err" ? 4500 : 2600);
+}
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
 
-function initAll(){
-  const days=daysInMonth(curYear,curMonth);
-  const o={};
-  NAMES.forEach(n=>{
-    const d={};
-    SHIFTS.forEach(s=>{ d[s.k]=Array(days).fill(null); });
-    o[n]={data:d,confirmed:false,confirmedAt:null};
-  });
-  return o;
-}
-
-// ── GAS通信 ───────────────────────────────────
-function gasUrl(extra){
-  return GAS_URL+"?month="+monthKey(curYear,curMonth)+"&t="+Date.now()+(extra||"");
-}
-async function gasGet(){
-  // JSONP方式: iOS SafariのCORSブロックを回避
-  return new Promise(function(resolve, reject){
-    const cb="gasCallback_"+Date.now();
-    const script=document.createElement("script");
-    const url=GAS_URL+"?month="+monthKey(curYear,curMonth)+"&callback="+cb+"&t="+Date.now();
-    addLog("GET送信 month="+monthKey(curYear,curMonth));
-    window[cb]=function(data){
-      delete window[cb];
-      if(script.parentNode) script.parentNode.removeChild(script);
-      if(data._debug){ addLog("GAS受信: "+JSON.stringify(data._debug),"ok"); delete data._debug; }
-      if(data.error) return reject(new Error("GAS: "+data.error));
-      resolve(data);
-    };
-    script.onerror=function(){
-      delete window[cb];
-      if(script.parentNode) script.parentNode.removeChild(script);
-      reject(new Error("JSONP load failed"));
-    };
-    script.src=url;
-    document.body.appendChild(script);
-  });
-}
-async function gasPost(mk,partial){
-  const params=new URLSearchParams();
-  params.append("month", mk);
-  params.append("mode", "merge");   // 送った人の分だけ上書き（他の人の入力は消さない）
-  params.append("data", JSON.stringify(partial));
-  const r=await fetch(GAS_URL,{
-    method:"POST",
-    headers:{"Content-Type":"application/x-www-form-urlencoded"},
-    body:params.toString(),
-    redirect:"follow",
-  });
-  if(!r.ok) throw new Error("HTTP "+r.status);
-  const j=await r.json();
-  if(j.error) throw new Error("GAS: "+j.error);
-  if(!j.ok) throw new Error("save failed");
-  return j.saved;
-}
-
-// ── ログ・UI ─────────────────────────────────
-function addLog(msg,t="info"){
-  const ts=new Date().toLocaleTimeString("ja-JP");
-  diagLines.unshift({ts,msg,t});
-  if(diagLines.length>40) diagLines.pop();
-  if(showDiag) renderDiag();
-}
-function renderDiag(){
-  const el=document.getElementById("diag");
-  el.innerHTML=diagLines.map(l=>`<div class="diag-line" style="color:${l.t==="ok"?"var(--gr)":l.t==="err"?"var(--re)":"var(--mu)"}">[${l.ts}] ${l.msg}</div>`).join("")||'<div class="diag-line" style="color:var(--mu)">ログなし</div>';
-}
-function toggleDiag(){
-  showDiag=!showDiag;
-  const el=document.getElementById("diag");
-  el.style.display=showDiag?"block":"none";
-  if(showDiag) renderDiag();
-}
-function setSave(st){
-  const map={idle:["var(--bd)","—"],saving:["var(--am)","保存中…"],ok:["var(--gr)","保存済み ✓"],err:["var(--re)","保存失敗 ✗"]};
-  const [c,l]=map[st]||map.idle;
-  document.getElementById("save-dot").style.background=c;
-  const lbl=document.getElementById("save-label");
-  lbl.textContent=l; lbl.style.color=c;
-}
-function toast(msg,t="ok"){
-  const el=document.getElementById("toast");
-  el.textContent=msg;
-  el.style.background=t==="err"?"var(--re)":t==="info"?"var(--am)":"var(--gr)";
-  el.style.color=t==="info"?"#000":"#fff";
-  el.style.display="block";
-  clearTimeout(toast._t);
-  toast._t=setTimeout(()=>el.style.display="none",2800);
-}
-
-// ── 月切り替え ────────────────────────────────
-// 表示する月のリスト（10月〜翌3月の6ヶ月）
-const MONTH_LIST=[
-  {y:2026,m:10},{y:2026,m:11},{y:2026,m:12},
-  {y:2027,m:1},{y:2027,m:2},{y:2027,m:3}
-];
-
-function renderMonthBar(){
-  document.getElementById("month-bar").innerHTML=MONTH_LIST.map(({y,m})=>`
-    <button class="month-btn${curYear===y&&curMonth===m?" active":""}"
-      onclick="selectMonth(${y},${m})">${y}年${m}月</button>
-  `).join("");
-}
-
-async function selectMonth(y,m){
-  if(curYear===y&&curMonth===m) return;
-  await flushSave();
-  curYear=y; curMonth=m;
-  all=initAll();
-  renderAll();
-  await reload();
-}
-
-async function changeMonth(delta){
-  const idx=MONTH_LIST.findIndex(({y,m})=>y===curYear&&m===curMonth);
-  const next=idx+delta;
-  if(next<0||next>=MONTH_LIST.length) return;
-  const {y,m}=MONTH_LIST[next];
-  await selectMonth(y,m);
-}
-
-// ── ロード・保存 ──────────────────────────────
-async function reload(){
-  await flushSave();
-  addLog(monthKey(curYear,curMonth)+" 読み込み中...");
-  setSave("saving");
-  try{
-    const saved=await gasGet();
-    if(saved&&typeof saved==="object"&&Object.keys(saved).length>0){
-      // 現在の日数に合わせてデータをマージ
-      const days=daysInMonth(curYear,curMonth);
-      NAMES.forEach(n=>{
-        if(!saved[n]) return;
-        all[n].confirmed=saved[n].confirmed||false;
-        all[n].confirmedAt=saved[n].confirmedAt||null;
-        SHIFTS.forEach(s=>{
-          if(saved[n].data&&saved[n].data[s.k]){
-            all[n].data[s.k]=saved[n].data[s.k].slice(0,days);
-            while(all[n].data[s.k].length<days) all[n].data[s.k].push(null);
-          }
-        });
-      });
-      addLog("読み込み成功","ok");
-    } else {
-      addLog("データなし（初回）");
-    }
-    setSave("ok");
-    renderAll();
-  }catch(e){
-    addLog("読み込みエラー: "+e.message,"err");
-    setSave("err");
-    toast("読み込み失敗: "+e.message,"err");
-  }
-}
-
-let saveTimer=null;
-let dirty=new Set();          // 未保存の変更がある人
-let dirtyMonth=null;          // その変更がどの月のものか
-async function save(mk,partial){
-  setSave("saving");
-  addLog("保存中... "+mk+" ["+Object.keys(partial).join(",")+"]");
-  try{
-    const saved=await gasPost(mk,partial);
-    const ok=Object.keys(partial).every(n=>saved[n]&&saved[n].confirmed===partial[n].confirmed);
-    if(ok){ addLog("保存 ✓","ok"); setSave("ok"); }
-    else throw new Error("検証不一致");
-  }catch(e){
-    addLog("保存エラー: "+e.message,"err");
-    setSave("err");
-    toast("保存失敗: "+e.message,"err");
-  }
-}
-// 保留中の変更をすぐ送る（月切り替え・更新の前に呼ぶ）
-function flushSave(){
-  clearTimeout(saveTimer); saveTimer=null;
-  if(!dirty.size) return Promise.resolve();
-  const mk=dirtyMonth, partial={};
-  dirty.forEach(n=>{ partial[n]=JSON.parse(JSON.stringify(all[n])); });
-  dirty.clear();
-  return save(mk,partial);
-}
-function schedSave(name){
-  dirty.add(name);
-  dirtyMonth=monthKey(curYear,curMonth);
-  clearTimeout(saveTimer);
-  saveTimer=setTimeout(flushSave,400);
-}
-
-// ── 操作 ─────────────────────────────────────
-function toggle(name,sk,di){
-  if(all[name].confirmed) return;
-  const ot=sk==="OT";
-  all[name].data[sk][di]=nextVal(all[name].data[sk][di],ot);
-  // カード全体を再描画せず、タップしたボタンだけ更新（スクロール位置を保持）
-  updateBtn(name,sk,di);
-  updateCardStats(name);
-  renderStatus();
-  schedSave(name);
-}
-
-function updateBtn(name,sk,di){
-  const val=all[name].data[sk][di];
-  const ot=sk==="OT";
-  const btn=document.getElementById("ox_"+name+"_"+sk+"_"+di);
-  if(!btn) return;
-  let cls="ox",lbl="";
-  if(val==="o"){cls=ot?"ox o":"ox m";lbl="○";}
-  if(val==="x"){cls="ox x";lbl="×";}
-  btn.className=cls;
-  btn.textContent=lbl;
-}
-
-function updateCardStats(name){
-  const el=document.getElementById("card-stats-"+name);
-  if(!el) return;
-  const emp=all[name];
-  el.innerHTML=`<span>出勤 <b style="color:var(--gr)">${cntWork(emp.data)}</b>日</span>
-    <span>残業可 <b style="color:var(--am)">${cntOT(emp.data)}</b>日</span>
-    ${emp.confirmedAt?`<span style="font-size:11px">確定:${emp.confirmedAt}</span>`:""}`;
-}
-function confirmShift(){
-  const name=NAMES[currentTab];
-  all[name].confirmed=true;
-  all[name].confirmedAt=new Date().toLocaleString("ja-JP");
-  addLog(name+" 確定");
-  toast(name+"さんのシフトを確定しました ✓");
-  renderAll(); schedSave(name); flushSave();
-}
-function editShift(){
-  const name=NAMES[currentTab];
-  all[name].confirmed=false;
-  renderAll(); schedSave(name); flushSave();
-  toast(name+"さんを編集モードに戻しました","info");
-}
-
-// ── レンダリング ──────────────────────────────
-function renderAll(){
-  renderMonthBar();
-  document.title="3trees シフト "+curYear+"年"+curMonth+"月";
-  renderHeader(); renderLegend(); renderTabs(); renderCard(); renderStatus();
-}
-function renderHeader(){
-  const cnt=NAMES.filter(n=>all[n].confirmed).length;
-  document.getElementById("confirmed-count").textContent="確定 "+cnt+"/"+NAMES.length+"名";
-}
-function renderLegend(){
-  document.getElementById("legend").innerHTML=SHIFTS.filter(s=>!s.ot)
-    .map(s=>`<div class="leg"><b>${s.k}</b> ${s.time}</div>`).join("");
-}
-function renderTabs(){
-  document.getElementById("tabs").innerHTML=NAMES.map((n,i)=>`
-    <button class="tab${i===currentTab?" active":""}" onclick="setTab(${i})">
-      ${n}${all[n].confirmed?'<span class="badge">確定</span>':""}
-    </button>`).join("");
-}
-function setTab(i){ currentTab=i; renderTabs(); renderCard(); }
-
-function renderCard(){
-  const oldGrid=document.querySelector("#card-wrap .grid-wrap");
-  const keepLeft=oldGrid?oldGrid.scrollLeft:0;
-  const name=NAMES[currentTab];
-  const emp=all[name];
-  const locked=emp.confirmed;
-  const days=daysInMonth(curYear,curMonth);
-  let html=`<div class="card">
-  <div class="card-head">
-    <div>
-      <div class="card-name">${name}</div>
-      <div class="card-stats" id="card-stats-${name}">
-        <span>出勤 <b style="color:var(--gr)">${cntWork(emp.data)}</b>日</span>
-        <span>残業可 <b style="color:var(--am)">${cntOT(emp.data)}</b>日</span>
-        ${emp.confirmedAt?`<span style="font-size:11px">確定:${emp.confirmedAt}</span>`:""}
-      </div>
-    </div>
-    <div style="display:flex;gap:8px;align-items:center">
-      ${locked
-        ?`<div class="confirmed-badge">✓ 確定済み</div><button id="edit-btn" onclick="editShift()">修正</button>`
-        :`<button id="confirm-btn" onclick="confirmShift()">確定する</button>`}
-    </div>
-  </div>
-  <div class="grid-wrap"><table>
-  <thead><tr><th class="lbl">シフト</th>`;
-  for(let d=1;d<=days;d++){
-    const t=dayType(d);
-    html+=`<th class="day${t?" "+t:""}">
-      <span style="display:block;font-weight:700;font-size:11px;color:${t==="sun"?"var(--re)":t==="sat"?"#7aaaff":"var(--tx)"}">${d}</span>
-      <span style="display:block;font-size:9px;color:${t==="sun"?"var(--re)":t==="sat"?"#7aaaff":"var(--mu)"}">${dayWd(d)}</span>
-    </th>`;
-  }
-  html+=`</tr></thead><tbody>`;
-  SHIFTS.forEach((s,si)=>{
-    html+=`<tr style="${si===SHIFTS.length-1?"border-bottom:none":""}${s.ot?";background:rgba(245,166,35,.03)":""}">
-    <td class="lbl${s.ot?" ot":""}">
-      ${s.ot?`<span style="font-size:11px;font-weight:600;color:var(--am)">🔆 残業可</span>`
-             :`<span style="font-size:13px;font-weight:700;color:var(--ac)">${s.k}</span><span style="display:block;font-size:9px;color:var(--mu)">${s.time}</span>`}
-    </td>`;
-    for(let di=0;di<days;di++){
-      const t=dayType(di+1);
-      const val=emp.data[s.k][di];
-      let cls="ox",lbl="";
-      if(val==="o"){cls=s.ot?"ox o":"ox m";lbl="○";}
-      if(val==="x"){cls="ox x";lbl="×";}
-      html+=`<td class="cell${t?" "+t:""}"><button id="ox_${name}_${s.k}_${di}" class="${cls}" ${locked?"disabled":""} onclick="toggle('${name}','${s.k}',${di})">${lbl}</button></td>`;
-    }
-    html+=`</tr>`;
-  });
-  html+=`</tbody></table></div>${locked?`<div class="card-notice">✓ 確定済み — 修正する場合は「修正」ボタンを押してください</div>`:""}</div>`;
-  document.getElementById("card-wrap").innerHTML=html;
-  const newGrid=document.querySelector("#card-wrap .grid-wrap");
-  if(newGrid) newGrid.scrollLeft=keepLeft;
-}
-
-function renderStatus(){
-  let html=`<div class="status-card"><div class="status-head">全員の状況 — ${curYear}年${curMonth}月</div>`;
-  NAMES.forEach((n,i)=>{
-    const e=all[n];
-    html+=`<div class="status-row" onclick="setTab(${i})" style="${currentTab===i?"background:rgba(91,140,255,.06)":""}">
-      <div class="status-name"><div class="dot" style="background:${e.confirmed?"var(--gr)":"var(--bd)"}"></div>${n}</div>
-      <div class="status-stats">
-        <span>出勤 <b style="color:var(--tx)">${cntWork(e.data)}</b>日</span>
-        <span>残業可 <b style="color:var(--am)">${cntOT(e.data)}</b>日</span>
-        <span class="st-badge" style="background:${e.confirmed?"rgba(61,220,132,.12)":"rgba(255,85,102,.1)"};color:${e.confirmed?"var(--gr)":"var(--re)"}">${e.confirmed?"確定":"未確定"}</span>
-      </div>
-    </div>`;
-  });
-  document.getElementById("status-wrap").innerHTML=html+"</div>";
-}
-
-// ── まとめ ────────────────────────────────────
-function buildSummary(){
-  const days=daysInMonth(curYear,curMonth);
-  let lines=[`【3trees シフト希望　${curYear}年${curMonth}月】\n`];
-  NAMES.forEach(name=>{
-    const e=all[name];
-    lines.push("■ "+name+"　"+(e.confirmed?"✓確定 ("+e.confirmedAt+")":"（未確定）"));
-    lines.push("  出勤"+cntWork(e.data)+"日 / 残業可"+cntOT(e.data)+"日");
-    SHIFTS.forEach(s=>{
-      const d=e.data[s.k].map((v,i)=>v==="o"?i+1:null).filter(Boolean);
-      if(d.length) lines.push("  "+(s.ot?"残業可":s.label)+"："+d.join(", ")+"日");
+async function api(action, params = {}) {
+  let res;
+  try {
+    res = await fetch(GAS_URL, {
+      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow",
+      body: JSON.stringify(Object.assign({ action, auth }, params)),
     });
-    const ng=[];
-    for(let i=0;i<days;i++) if(["A","B","C","D"].every(k=>e.data[k][i]!=="o")&&["A","B","C","D"].some(k=>e.data[k][i]==="x")) ng.push(i+1);
-    if(ng.length) lines.push("  ×不可日："+ng.join(", ")+"日");
+  } catch (e) { throw new Error("通信できませんでした。電波の良い場所でもう一度お試しください。"); }
+  let j;
+  try { j = await res.json(); } catch (e) { throw new Error("サーバーの応答を読めませんでした（HTTP " + res.status + "）。"); }
+  if (!j.ok) {
+    if (j.code === "AUTH_FAILED" && action !== "login") { logout(true); }
+    const err = new Error(j.error || "エラーが起きました。"); err.code = j.code; throw err;
+  }
+  return j.data;
+}
+
+/* ===== 起動・ログイン ===== */
+function saveUrl() {
+  const u = $("url-input").value.trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(u)) { $("setup-err").textContent = "…/exec で終わるウェブアプリのURLを貼り付けてください。"; return; }
+  lsSet(LS_URL, u); GAS_URL = u; openLogin();
+}
+function resetUrl() { if (GAS_URL_FIXED) return toast("接続先はページに固定されています", "info"); lsSet(LS_URL, null); lsSet(LS_AUTH, null); GAS_URL = ""; show("v-setup"); }
+
+let loginName = null;
+async function openLogin() {
+  show("v-login"); $("login-err").textContent = ""; $("pin-input").value = "";
+  try {
+    const list = await api("staffList");
+    $("login-names").innerHTML = list.length ? list.map(s => `<button class="name-chip" aria-pressed="false" data-name="${esc(s.name)}">${esc(s.name)}</button>`).join("")
+      : '<span class="muted">PINが登録されたスタッフがいません。スプレッドシートのスタッフシートを確認してください。</span>';
+    $("login-names").querySelectorAll(".name-chip").forEach(b => b.onclick = () => {
+      loginName = b.dataset.name;
+      $("login-names").querySelectorAll(".name-chip").forEach(x => x.setAttribute("aria-pressed", x === b));
+      $("pin-input").focus();
+    });
+  } catch (e) {
+    $("login-names").innerHTML = "";
+    $("login-err").textContent = "接続できませんでした：" + e.message + " URLが正しいか、GASを「全員」に公開しているか確認してください。";
+  }
+}
+async function doLogin() {
+  const pin = $("pin-input").value.trim();
+  if (!loginName) { $("login-err").textContent = "名前を選んでください。"; return; }
+  if (!pin) { $("login-err").textContent = "PINを入力してください。"; return; }
+  $("login-btn").disabled = true; $("login-err").textContent = "";
+  auth = { name: loginName, pin };
+  try {
+    boot = await api("login");
+    lsSet(LS_AUTH, JSON.stringify(auth));
+    startApp();
+  } catch (e) { auth = null; $("login-err").textContent = e.message; }
+  $("login-btn").disabled = false;
+}
+async function logout(expired) {
+  await flushShift().catch(() => {});
+  auth = null; boot = null; lsSet(LS_AUTH, null);
+  openLogin();
+  if (expired) $("login-err").textContent = "PINが変更されたため、もう一度ログインしてください。";
+}
+
+function startApp() {
+  show("v-app");
+  $("me-name").textContent = boot.me.name;
+  S.month = boot.months[0];
+  S.viewName = boot.me.role === "admin" ? (boot.staff[0] || null) : boot.me.name;
+  A.recYm = boot.today.slice(0, 7);
+  setMode(lsGet(LS_MODE) === "att" ? "att" : "shift");
+}
+
+async function setMode(m) {
+  await flushShift().catch(() => {});
+  mode = m; lsSet(LS_MODE, m);
+  document.querySelectorAll(".mode-btn").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === m));
+  $("m-shift").classList.toggle("hidden", m !== "shift");
+  $("m-att").classList.toggle("hidden", m !== "att");
+  if (m === "shift") loadShift(); else loadAtt();
+}
+
+/* ================= シフト入力 ================= */
+function mLabel(mk) { const [y, m] = mk.split("_").map(Number); return m + "月"; }
+function dayInfo(i) { const [y, m] = S.month.split("_").map(Number); return new Date(y, m - 1, i + 1).getDay(); }
+function emptyRec() { const d = {}; KEYS.concat("OT").forEach(k => d[k] = Array(S.days).fill(null)); return { data: d, confirmed: false, confirmedAt: null }; }
+function recOf(name) {
+  if (!S.data[name]) S.data[name] = emptyRec();
+  const r = S.data[name];
+  KEYS.concat("OT").forEach(k => { if (!Array.isArray(r.data[k])) r.data[k] = []; while (r.data[k].length < S.days) r.data[k].push(null); r.data[k].length = S.days; });
+  return r;
+}
+function dayKeys(r, i) { return KEYS.filter(k => r.data[k][i] === "o"); }
+function dayNg(r, i) { return dayKeys(r, i).length === 0 && KEYS.some(k => r.data[k][i] === "x"); }
+function cntWork(r) { let n = 0; for (let i = 0; i < S.days; i++) if (dayKeys(r, i).length) n++; return n; }
+function cntOT(r) { return r.data.OT.filter(v => v === "o").length; }
+function canEdit() { return S.editable && S.viewName && (boot.me.role === "admin" || S.viewName === boot.me.name) && !recOf(S.viewName).confirmed; }
+
+async function loadShift() {
+  renderMonthSeg(); renderBrushes();
+  $("admin-staff").classList.toggle("hidden", boot.me.role !== "admin");
+  $("summary-btn").classList.toggle("hidden", boot.me.role !== "admin");
+  setSave("load");
+  try {
+    const r = await api("getShift", { month: S.month });
+    if (r.month !== S.month) return;
+    S.days = r.days; S.lockedDays = r.lockedDays; S.editable = r.editable; S.data = r.data || {};
+    setSave("ok");
+  } catch (e) { setSave("err"); toast("読み込めませんでした：" + e.message, "err"); }
+  renderShift();
+}
+async function selectMonth(mk) {
+  if (mk === S.month) return;
+  await flushShift().catch(() => {});
+  S.month = mk; S.data = {}; loadShift();
+}
+function renderMonthSeg() {
+  $("month-seg").innerHTML = boot.months.map((mk, i) =>
+    `<button aria-pressed="${mk === S.month}" onclick="selectMonth('${mk}')">${mLabel(mk)}（${i ? "来月" : "今月"}）</button>`).join("");
+}
+function renderBrushes() {
+  const items = SHIFTS.map(s => ({ k: s.k, label: s.k, t: s.time }))
+    .concat([{ k: "X", label: "×", t: "出勤できない" }, { k: "OT", label: "☀", t: "残業可" }, { k: "CLR", label: "消す", t: "入力を消す" }]);
+  $("brushes").innerHTML = items.map(b => `<button class="brush b-${b.k}" aria-pressed="${S.brush === b.k}" onclick="setBrush('${b.k}')"><span class="bk">${b.label}</span><span class="bt">${b.t}</span></button>`).join("");
+}
+function setBrush(k) { S.brush = k; renderBrushes(); renderHint(); }
+function renderHint() {
+  const b = S.brush;
+  const what = KEYS.includes(b) ? `シフト${b}（${SHIFTS.find(s => s.k === b).time}）` : b === "X" ? "出勤できない日" : b === "OT" ? "残業できる日" : "入力を消したい日";
+  $("cal-hint").textContent = !S.editable ? "この月は閲覧のみです。"
+    : recOf(S.viewName).confirmed ? "確定済みです。変更するときは「修正する」を押してください。"
+    : `${what}をタップ。もう一度タップで取り消し。曜日を押すと、その曜日をまとめて入力します。`;
+}
+
+function renderShift() {
+  const name = S.viewName;
+  if (boot.me.role === "admin") {
+    $("staff-seg").innerHTML = boot.staff.map(n => `<button aria-pressed="${n === name}" onclick="selectStaff(this.dataset.n)" data-n="${esc(n)}">${esc(n)}${S.data[n] && S.data[n].confirmed ? " ✓" : ""}</button>`).join("");
+  }
+  if (!name) { $("cal").innerHTML = ""; return; }
+  const r = recOf(name), edit = canEdit();
+  $("st-work").textContent = cntWork(r); $("st-ot").textContent = cntOT(r);
+  $("confirm-area").innerHTML = !S.editable ? (r.confirmed ? '<span class="confirmed-note">確定済み</span>' : "")
+    : r.confirmed ? `<span class="confirmed-note">確定済み</span> <button class="btn-ghost" onclick="setConfirmed(false)">修正する</button>`
+    : `<button class="btn-confirm" onclick="setConfirmed(true)">確定する</button>`;
+  const [y, m] = S.month.split("_").map(Number);
+  const first = new Date(y, m - 1, 1).getDay();
+  const todayIdx = boot.today.slice(0, 7).replace("-", "_") === S.month ? Number(boot.today.slice(8)) - 1 : -1;
+  let h = WD.map((w, i) => `<button class="wd${i === 0 ? " sun" : i === 6 ? " sat" : ""}" ${edit ? "" : "disabled"} onclick="paintWeekday(${i})" aria-label="${w}曜日をまとめて入力">${w}</button>`).join("");
+  for (let i = 0; i < first; i++) h += '<div class="blank"></div>';
+  for (let i = 0; i < S.days; i++) h += dayCell(r, i, todayIdx, edit);
+  $("cal").innerHTML = h;
+  $("palette").classList.toggle("hidden", !edit); // 確定済み・閲覧のみのときはパレットを隠す
+  renderHint(); renderStatus();
+}
+function dayCell(r, i, todayIdx, edit) {
+  const wd = dayInfo(i), ks = dayKeys(r, i), ng = dayNg(r, i), ot = r.data.OT[i] === "o";
+  const cls = ["day", wd === 0 ? "sun" : wd === 6 ? "sat" : "", i === todayIdx ? "today" : "", ks.length ? "p-" + ks[0] : ng ? "p-X" : ""].join(" ");
+  const off = !edit || i < S.lockedDays;
+  const label = `${i + 1}日 ${ks.length ? "シフト" + ks.join("・") : ng ? "出勤できない" : "未入力"}${ot ? " 残業可" : ""}`;
+  return `<button class="${cls}" id="d${i}" ${off ? "disabled" : ""} onclick="paintDay(${i})" aria-label="${label}"><span class="n">${i + 1}</span><span class="k">${ks.join("") || (ng ? "×" : "")}</span>${ot ? '<span class="ot" aria-hidden="true">☀</span>' : ""}</button>`;
+}
+/** 1日分にブラシを当てる。toggle=true なら同じ状態のとき消す */
+function applyBrush(r, i, b, mode) {
+  const d = r.data;
+  if (KEYS.includes(b)) {
+    const isOnly = dayKeys(r, i).join() === b;
+    if (mode === "clear" || (mode === "toggle" && isOnly)) KEYS.forEach(k => d[k][i] = null);
+    else KEYS.forEach(k => d[k][i] = k === b ? "o" : null);
+  } else if (b === "X") {
+    const isNg = KEYS.every(k => d[k][i] === "x");
+    if (mode === "clear" || (mode === "toggle" && isNg)) KEYS.forEach(k => d[k][i] = null);
+    else KEYS.forEach(k => d[k][i] = "x");
+  } else if (b === "OT") {
+    d.OT[i] = mode === "clear" || (mode === "toggle" && d.OT[i] === "o") ? null : "o";
+  } else { KEYS.concat("OT").forEach(k => d[k][i] = null); }
+}
+function hasBrush(r, i, b) {
+  if (KEYS.includes(b)) return dayKeys(r, i).join() === b;
+  if (b === "X") return KEYS.every(k => r.data[k][i] === "x");
+  if (b === "OT") return r.data.OT[i] === "o";
+  return !KEYS.concat("OT").some(k => r.data[k][i]);
+}
+function paintDay(i) {
+  if (!canEdit() || i < S.lockedDays) return;
+  const r = recOf(S.viewName);
+  applyBrush(r, i, S.brush, "toggle");
+  const todayIdx = boot.today.slice(0, 7).replace("-", "_") === S.month ? Number(boot.today.slice(8)) - 1 : -1;
+  $("d" + i).outerHTML = dayCell(r, i, todayIdx, true);
+  $("st-work").textContent = cntWork(r); $("st-ot").textContent = cntOT(r);
+  renderStatus(); schedSave(S.viewName);
+}
+function paintWeekday(w) {
+  if (!canEdit()) return;
+  const r = recOf(S.viewName);
+  const idx = []; for (let i = S.lockedDays; i < S.days; i++) if (dayInfo(i) === w) idx.push(i);
+  if (!idx.length) return;
+  const all = idx.every(i => hasBrush(r, i, S.brush));
+  idx.forEach(i => applyBrush(r, i, S.brush, all ? "clear" : "set"));
+  renderShift(); schedSave(S.viewName);
+  toast(`${WD[w]}曜日 ${idx.length}日分を${all ? "取り消しました" : "入力しました"}`, "info");
+}
+function selectStaff(n) { flushShift().catch(() => {}); S.viewName = n; renderShift(); }
+
+async function setConfirmed(v) {
+  const name = S.viewName, r = recOf(name);
+  r.confirmed = v;
+  renderShift(); schedSave(name);
+  const ok = await flushShift();
+  if (ok) toast(v ? `${mLabel(S.month)}のシフトを確定しました` : "修正できるようにしました", v ? "ok" : "info");
+}
+
+/* 保存：変更した人の分だけ送る。失敗したら未保存のまま残し、次の変更・手動で再送 */
+function setSave(st) {
+  const map = { load: ["var(--brass)", "読み込み中…"], saving: ["var(--brass)", "保存中…"], ok: ["var(--ok)", "保存済み"],
+    err: ["var(--ng)", "未保存（タップで再送）"], dirty: ["var(--brass)", "変更あり"] };
+  const [c, l] = map[st] || ["var(--bd)", ""];
+  $("save-dot").style.background = c; $("save-label").textContent = l; $("save-label").style.color = st === "err" ? c : "";
+  $("save-label").onclick = st === "err" ? () => flushShift() : null;
+  $("save-label").style.cursor = st === "err" ? "pointer" : "";
+}
+function schedSave(name) {
+  S.dirty.add(name); setSave("dirty");
+  clearTimeout(S.timer); S.timer = setTimeout(() => flushShift(), 700);
+}
+async function flushShift() {
+  clearTimeout(S.timer); S.timer = null;
+  if (S.saving) { await S.saving; }
+  if (!S.dirty.size) return true;
+  const month = S.month, names = Array.from(S.dirty);
+  S.dirty.clear(); setSave("saving");
+  S.saving = (async () => {
+    let ok = true;
+    for (const name of names) {
+      const sent = JSON.parse(JSON.stringify(S.data[name]));
+      try {
+        const res = await api("saveShift", { month, name, record: { data: sent.data, confirmed: sent.confirmed } });
+        if (S.month === month && S.data[name]) {
+          S.data[name].confirmed = res.record.confirmed; S.data[name].confirmedAt = res.record.confirmedAt;
+          if (!S.dirty.has(name)) S.data[name].data = res.record.data;
+        }
+      } catch (e) {
+        ok = false;
+        if (S.month === month) S.dirty.add(name);
+        toast("保存できませんでした：" + e.message, "err");
+      }
+    }
+    if (S.month === month) { setSave(ok ? (S.dirty.size ? "dirty" : "ok") : "err"); if (mode === "shift") renderShift(); }
+    return ok;
+  })();
+  const ok = await S.saving; S.saving = false;
+  return ok;
+}
+window.addEventListener("beforeunload", e => { if (S.dirty.size) { flushShift(); e.preventDefault(); e.returnValue = ""; } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushShift(); });
+
+function renderStatus() {
+  const names = boot.staff;
+  $("status-list").innerHTML = names.map(n => {
+    const r = S.data[n] && S.data[n].data ? recOf(n) : null;
+    const done = r && r.confirmed;
+    return `<button class="status-row" ${boot.me.role === "admin" ? `onclick="selectStaff(this.dataset.n)"` : "disabled"} data-n="${esc(n)}">
+      <span><b>${esc(n)}</b></span>
+      <span class="muted">出勤可 ${r ? cntWork(r) : 0}日・残業可 ${r ? cntOT(r) : 0}日 <span class="tag ${done ? "ok" : r ? "mid" : "ng"}">${done ? "確定" : r ? "入力中" : "未入力"}</span></span>
+    </button>`;
+  }).join("");
+}
+function openShiftSummary() {
+  const [y, m] = S.month.split("_").map(Number);
+  const lines = [`【3trees シフト希望 ${y}年${m}月】`, ""];
+  boot.staff.forEach(n => {
+    if (!S.data[n]) { lines.push(`■ ${n}（未入力）`, ""); return; }
+    const r = recOf(n);
+    lines.push(`■ ${n} ${r.confirmed ? "✓確定 (" + (r.confirmedAt || "") + ")" : "（未確定）"}`);
+    lines.push(`  出勤可${cntWork(r)}日 / 残業可${cntOT(r)}日`);
+    KEYS.forEach(k => { const d = r.data[k].map((v, i) => v === "o" ? i + 1 : null).filter(Boolean); if (d.length) lines.push(`  ${k}：${d.join(", ")}日`); });
+    const ot = r.data.OT.map((v, i) => v === "o" ? i + 1 : null).filter(Boolean); if (ot.length) lines.push(`  残業可：${ot.join(", ")}日`);
+    const ng = []; for (let i = 0; i < S.days; i++) if (dayNg(r, i)) ng.push(i + 1); if (ng.length) lines.push(`  ×不可日：${ng.join(", ")}日`);
     lines.push("");
   });
-  return lines.join("\n");
-}
-function openModal(){
-  const cnt=NAMES.filter(n=>all[n].confirmed).length;
-  document.getElementById("modal-title").textContent="📋 シフトまとめ（"+curYear+"年"+curMonth+"月 / 確定 "+cnt+"/"+NAMES.length+"名）";
-  document.getElementById("summary-text").value=buildSummary();
-  document.getElementById("modal-overlay").classList.add("open");
-}
-function closeModal(){ document.getElementById("modal-overlay").classList.remove("open"); }
-function copyText(){
-  navigator.clipboard.writeText(document.getElementById("summary-text").value)
-    .then(()=>{ toast("コピーしました"); closeModal(); });
+  openModal(`シフトまとめ（${m}月）`, lines.join("\n"));
 }
 
-// ── セットアップ ──────────────────────────────
-async function connect(){
-  const url=document.getElementById("url-input").value.trim();
-  const errEl=document.getElementById("setup-err");
-  errEl.textContent="";
-  if(!url.startsWith("https://script.google.com")){errEl.textContent="URLが正しくありません";return;}
-  document.getElementById("connect-btn").textContent="接続中…";
-  GAS_URL=url;
-  try{
-    all=initAll();
-    await reload();
-    localStorage.setItem(URL_LS,url);
-    document.getElementById("setup").style.display="none";
-    document.getElementById("app").style.display="block";
-  }catch(e){
-    errEl.textContent="接続失敗: "+e.message;
-    document.getElementById("connect-btn").textContent="接続して開始";
-    GAS_URL="";
+/* ================= 出退勤 ================= */
+function jpDate(ymd, withYear) { const [y, m, d] = ymd.split("-").map(Number); return `${withYear ? y + "年" : ""}${m}月${d}日（${WD[new Date(y, m - 1, d).getDay()]}）`; }
+function nowHM() { const d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+function hm(min) { min = Number(min) || 0; return Math.floor(min / 60) + "時間" + pad(min % 60) + "分"; }
+function spanMin(s, e) { const t = x => { const [h, m] = x.split(":").map(Number); return h * 60 + m; }; return (t(e) - t(s) + 1440) % 1440; }
+
+async function loadAtt() {
+  const admin = boot.me.role === "admin";
+  $("att-me").classList.toggle("hidden", admin); $("att-forms").classList.toggle("hidden", admin);
+  if (admin) { A.today = { today: boot.today }; renderRecMonthSeg(); loadRecords(); return; } // 管理者は記録の確認だけ
+  $("att-form").innerHTML = '<p class="muted">読み込み中…</p>';
+  try { A.today = await api("attToday"); } catch (e) { $("att-form").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  const t = A.today, r = t.record;
+  $("att-date").textContent = jpDate(t.today);
+  const st = !r ? ["未出勤", "ng"] : r.status === "勤務中" ? ["勤務中", "mid"] : r.status === "退勤済" ? ["退勤済", "ok"] : r.status === "欠勤" ? ["欠勤", "ng"] : [r.status, "mid"];
+  $("att-status").textContent = st[0]; $("att-status").className = "tag " + st[1];
+  $("att-plan").innerHTML = t.planned.keys.length
+    ? "シフト希望：" + t.planned.keys.map(k => `<span class="key" style="background:var(--${k})">${k}</span>${SHIFTS.find(s => s.k === k).time}`).join("　") + (t.planned.ot ? "　☀残業可" : "")
+    : '<span class="muted">今日のシフト希望は入っていません</span>';
+  $("att-open").classList.toggle("hidden", !t.openPrev);
+  if (t.openPrev) $("att-open").innerHTML = `${jpDate(t.openPrev.date)}（${esc(t.openPrev.start)} 出勤）の退勤がまだです。<br><button class="link-btn" style="color:var(--brass);padding:4px 0" onclick="setAttTab('out')">退勤を送信する</button>`;
+  // 状況に合わせて開くタブを選ぶ
+  A.tab = t.openPrev || (r && r.status === "勤務中") ? "out" : "in";
+  A.geoCheck = null;
+  renderAttTab();
+  renderRecMonthSeg(); loadRecords();
+}
+function setAttTab(tab) { A.tab = tab; renderAttTab(); }
+
+function renderAttTab() {
+  document.querySelectorAll("#att-seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === A.tab));
+  const t = A.today, r = t.record, f = $("att-form");
+  if (A.tab === "in") {
+    const done = r && (r.inKind === "出勤" || r.inKind === "遅刻");
+    f.innerHTML = `${done ? `<p class="done">送信済み：<b>${esc(r.inKind)} ${esc(r.start)}</b>（店から約${esc(r.dist)}m）<br><span class="muted">送り直すと修正になります。</span></p>` : ""}
+      ${r && r.status === "欠勤" ? `<p class="done">今日は欠勤で登録されています。出勤を送ると上書きします。</p>` : ""}
+      <div class="form">
+        <div><label>区分</label><div class="seg" id="in-kind">
+          <button aria-pressed="${!done || r.inKind === "出勤"}" data-v="出勤" onclick="pickKind('in-kind',this)">出勤</button>
+          <button aria-pressed="${done && r.inKind === "遅刻"}" data-v="遅刻" onclick="pickKind('in-kind',this)">遅刻</button></div></div>
+        <div><label for="in-time">出勤時刻</label><input type="time" id="in-time" value="${done ? esc(r.start) : nowHM()}"></div>
+        <div id="in-note-wrap" class="${done && r.inKind === "遅刻" ? "" : "hidden"}"><label for="in-note">遅刻の理由</label><textarea id="in-note" maxlength="200">${done ? esc(r.inNote) : ""}</textarea></div>
+        <div>${!t.store.ready ? '<div class="geo out">店舗の位置が未設定のため出勤できません。管理者に連絡してください。</div>'
+          : `<button class="btn-geo" onclick="checkGeo()">現在地を確認</button><div id="geo-res" class="geo" style="margin-top:8px">${A.geoCheck ? geoText(A.geoCheck) : `${esc(t.store.name)}から${t.store.radius}m以内で出勤できます。`}</div>`}</div>
+        <button class="btn-main" id="in-send" onclick="sendIn()" ${A.geoCheck && A.geoCheck.inRange ? "" : "disabled"}>${done ? "出勤を修正" : "出勤を送信"}</button>
+      </div>`;
+    if (A.geoCheck) $("geo-res").className = "geo " + (A.geoCheck.inRange ? "in" : "out");
+  } else if (A.tab === "out") {
+    const target = t.openPrev || (r && (r.inKind === "出勤" || r.inKind === "遅刻") ? r : null);
+    if (!target) { f.innerHTML = '<p class="muted">出勤を送信すると、退勤を入力できます。</p>'; return; }
+    const done = !!target.outKind;
+    f.innerHTML = `<p class="done">${jpDate(target.date)}　<b>${esc(target.start)}</b> 出勤${done ? `<br>送信済み：<b>${esc(target.outKind)} ${esc(target.end)}</b>（実働${hm(target.workMin)}）<br><span class="muted">送り直すと修正になります。</span>` : ""}</p>
+      <div class="form">
+        <div><label>区分</label><div class="seg" id="out-kind">
+          <button aria-pressed="${!done || target.outKind === "退勤"}" data-v="退勤" onclick="pickKind('out-kind',this)">退勤</button>
+          <button aria-pressed="${done && target.outKind === "早退"}" data-v="早退" onclick="pickKind('out-kind',this)">早退</button></div></div>
+        <div><label for="out-time">退勤時刻</label><input type="time" id="out-time" value="${done ? esc(target.end) : nowHM()}" oninput="workPreview()"></div>
+        <div><label for="out-break">休憩</label><select id="out-break" onchange="workPreview()">${[0, 15, 30, 45, 60, 75, 90, 120, 150, 180].map(v => `<option value="${v}" ${Number(done ? target.breakMin : 0) === v ? "selected" : ""}>${v ? v + "分" : "なし"}</option>`).join("")}</select></div>
+        <div id="out-note-wrap" class="${done && target.outKind === "早退" ? "" : "hidden"}"><label for="out-note">早退の理由</label><textarea id="out-note" maxlength="200">${done ? esc(target.outNote) : ""}</textarea></div>
+        <div class="geo" id="work-prev"></div>
+        <button class="btn-main" onclick="sendOut('${target.date}')">${done ? "退勤を修正" : "退勤を送信"}</button>
+      </div>`;
+    f.dataset.start = target.start; workPreview();
+  } else {
+    f.innerHTML = `<div class="form">
+        <div><label for="ab-date">欠勤する日</label><input type="date" id="ab-date" min="${t.today}" max="${t.absentUntil}" value="${t.today}"></div>
+        <div><label for="ab-note">理由</label><textarea id="ab-note" maxlength="200"></textarea></div>
+        <button class="btn-main" onclick="sendAbsent()">欠勤を登録</button>
+      </div>
+      ${t.upcomingAbsences.length ? `<p class="muted" style="margin-top:14px">登録済みの欠勤</p>${t.upcomingAbsences.map(a => `<p class="done">${jpDate(a.date)}　${esc(a.note)}</p>`).join("")}` : ""}`;
   }
 }
-function changeUrl(){
-  GAS_URL="";
-  localStorage.removeItem(URL_LS);
-  document.getElementById("url-input").value="";
-  document.getElementById("setup-err").textContent="";
-  document.getElementById("connect-btn").textContent="接続して開始";
-  document.getElementById("setup").style.display="flex";
-  document.getElementById("app").style.display="none";
+function pickKind(id, btn) {
+  $(id).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === btn));
+  if (id === "in-kind") $("in-note-wrap").classList.toggle("hidden", btn.dataset.v !== "遅刻");
+  if (id === "out-kind") $("out-note-wrap").classList.toggle("hidden", btn.dataset.v !== "早退");
+}
+const kindOf = id => $(id).querySelector('[aria-pressed="true"]').dataset.v;
+function workPreview() {
+  const s = $("att-form").dataset.start, e = $("out-time").value, b = Number($("out-break").value);
+  if (!e) return;
+  const span = spanMin(s, e), w = span - b;
+  $("work-prev").textContent = w > 0 ? `実働 ${hm(w)}${e < s ? "（翌日 " + e + " まで）" : ""}` : "休憩が勤務時間より長くなっています";
+  $("work-prev").className = "geo " + (w > 0 ? "" : "out");
+}
+function geoText(g) { return g.inRange ? `店から約${g.distance}m（範囲内）。出勤できます。` : g.reason; }
+
+function checkGeo() {
+  if (!navigator.geolocation) { toast("この端末では現在地を取得できません", "err"); return; }
+  $("geo-res").textContent = "現在地を取得中…"; $("geo-res").className = "geo";
+  navigator.geolocation.getCurrentPosition(async pos => {
+    A.geo = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy, ts: Date.now() };
+    try {
+      A.geoCheck = await api("checkLocation", { geo: A.geo });
+      $("geo-res").textContent = geoText(A.geoCheck);
+      $("geo-res").className = "geo " + (A.geoCheck.inRange ? "in" : "out");
+      $("in-send").disabled = !A.geoCheck.inRange;
+    } catch (e) { $("geo-res").textContent = e.message; $("geo-res").className = "geo out"; }
+  }, err => {
+    $("geo-res").className = "geo out";
+    $("geo-res").textContent = err.code === 1 ? "位置情報の利用が許可されていません。ブラウザの設定で、このページの位置情報を「許可」にしてください。" : "現在地を取得できませんでした。もう一度お試しください。";
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+}
+async function send(action, entry, btn, okMsg) {
+  btn.disabled = true;
+  try {
+    const res = await api(action, { entry });
+    toast(okMsg + (res.edited ? "（修正）" : ""));
+    A.geoCheck = null; await loadAtt();
+  } catch (e) { toast(e.message, "err"); btn.disabled = false; }
+}
+function sendIn() {
+  const kind = kindOf("in-kind"), note = $("in-note").value.trim(), start = $("in-time").value;
+  if (!start) return toast("出勤時刻を入力してください", "err");
+  if (kind === "遅刻" && !note) return toast("遅刻の理由を入力してください", "err");
+  send("checkIn", { kind, start, note, geo: A.geo }, $("in-send"), `${kind}（${start}）を送信しました`);
+}
+function sendOut(date) {
+  const kind = kindOf("out-kind"), note = $("out-note").value.trim(), end = $("out-time").value;
+  if (!end) return toast("退勤時刻を入力してください", "err");
+  if (kind === "早退" && !note) return toast("早退の理由を入力してください", "err");
+  send("checkOut", { date, kind, end, breakMin: Number($("out-break").value), note }, event.target, `${kind}（${end}）を送信しました`);
+}
+function sendAbsent() {
+  const date = $("ab-date").value, note = $("ab-note").value.trim();
+  if (!date) return toast("日付を選んでください", "err");
+  if (!note) return toast("欠勤の理由を入力してください", "err");
+  send("absent", { date, note }, event.target, `${jpDate(date)}を欠勤で登録しました`);
 }
 
-// ── 起動 ─────────────────────────────────────
-(async function(){
-  // 初期月: MONTH_LISTの最初（10月）
-  curYear=MONTH_LIST[0].y;
-  curMonth=MONTH_LIST[0].m;
+/* 記録 */
+function ymShift(ym, n) { let [y, m] = ym.split("-").map(Number); m += n; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; } return y + "-" + pad(m); }
+function renderRecMonthSeg() {
+  const cur = A.today.today.slice(0, 7), prev = ymShift(cur, -1);
+  $("rec-month-seg").innerHTML = [[cur, "今月"], [prev, "先月"]].map(([ym, l]) => `<button aria-pressed="${A.recYm === ym}" onclick="A.recYm='${ym}';renderRecMonthSeg();loadRecords()">${l}</button>`).join("");
+  const admin = boot.me.role === "admin";
+  $("rec-admin").classList.toggle("hidden", !admin); $("rec-copy").classList.toggle("hidden", !admin);
+  if (admin && !$("rec-name").options.length) $("rec-name").innerHTML = '<option value="">全員</option>' + boot.staff.map(n => `<option>${esc(n)}</option>`).join("");
+}
+let lastRecords = null;
+async function loadRecords() {
+  $("rec-list").innerHTML = '<p class="muted">読み込み中…</p>'; $("rec-totals").textContent = "";
+  try { lastRecords = await api("attMonth", { ym: A.recYm, name: boot.me.role === "admin" ? $("rec-name").value : "" }); }
+  catch (e) { $("rec-list").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  const L = lastRecords, admin = boot.me.role === "admin";
+  const tot = Object.values(L.totals).reduce((a, t) => ({ days: a.days + t.days, work: a.work + t.workMin, absent: a.absent + t.absent }), { days: 0, work: 0, absent: 0 });
+  $("rec-totals").textContent = L.records.length ? `出勤 ${tot.days}日　実働 ${hm(tot.work)}　欠勤 ${tot.absent}日` : "";
+  $("rec-list").innerHTML = L.records.length ? L.records.map(r => {
+    const d = r.date.slice(5).replace("-", "/");
+    const who = admin && !L.name ? esc(r.name) + "　" : "";
+    const body = r.status === "欠勤" ? `${who}<span class="tag ng">欠勤</span>`
+      : `${who}${esc(r.start)}〜${r.end ? esc(r.end) : "<span class='tag mid'>退勤未送信</span>"}${r.inKind === "遅刻" ? " <span class='tag mid'>遅刻</span>" : ""}${r.outKind === "早退" ? " <span class='tag mid'>早退</span>" : ""}`;
+    const notes = [r.inNote, r.outNote].filter(Boolean).map(esc).join("／");
+    return `<div class="rec"><span class="d">${d}</span><span>${body}</span><span>${r.workMin !== "" && r.outKind ? hm(r.workMin) : ""}</span>${notes ? `<span class="note">${notes}</span>` : ""}</div>`;
+  }).join("") : '<p class="muted">この月の記録はまだありません。</p>';
+}
+function openAttSummary() {
+  const L = lastRecords; if (!L) return;
+  const [y, m] = L.ym.split("-").map(Number);
+  const lines = [`【3trees 勤怠 ${y}年${m}月】`, ""];
+  const names = L.name ? [L.name] : boot.staff;
+  names.forEach(n => {
+    const t = L.totals[n];
+    if (!t) { lines.push(`■ ${n}　記録なし`, ""); return; }
+    lines.push(`■ ${n}　出勤${t.days}日　実働${hm(t.workMin)}　遅刻${t.late}回　早退${t.early}回　欠勤${t.absent}日${t.open ? "　退勤未送信" + t.open + "件" : ""}`);
+    L.records.filter(r => r.name === n).forEach(r => {
+      const d = r.date.slice(5).replace("-", "/");
+      lines.push(r.status === "欠勤" ? `  ${d} 欠勤（${r.inNote}）` : `  ${d} ${r.start}〜${r.end || "?"}${r.outKind ? " 休憩" + r.breakMin + "分 実働" + hm(r.workMin) : ""}${r.inKind === "遅刻" ? " 遅刻" : ""}${r.outKind === "早退" ? " 早退" : ""}`);
+    });
+    lines.push("");
+  });
+  openModal(`勤怠まとめ（${m}月）`, lines.join("\n"));
+}
 
-  const saved=localStorage.getItem(URL_LS);
-  if(saved){
-    document.getElementById("url-input").value=saved;
-    GAS_URL=saved;
-    try{
-      all=initAll();
-      document.getElementById("setup").style.display="none";
-      document.getElementById("app").style.display="block";
-      renderAll();
-      await reload();
-    }catch(e){
-      addLog("起動エラー: "+e.message,"err");
-      document.getElementById("setup").style.display="flex";
-      document.getElementById("app").style.display="none";
-    }
-  }
+/* モーダル */
+function openModal(title, text) { $("modal-title").textContent = title; $("modal-text").value = text; $("modal").classList.remove("hidden"); }
+function closeModal() { $("modal").classList.add("hidden"); }
+function copyModal() {
+  const t = $("modal-text");
+  (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).catch(() => { t.select(); document.execCommand("copy"); })
+    .finally(() => { toast("コピーしました"); closeModal(); });
+}
+
+/* ===== 起動 ===== */
+(async function () {
+  GAS_URL = GAS_URL_FIXED || lsGet(LS_URL) || "";
+  if (!GAS_URL) { show("v-setup"); return; }
+  try { auth = JSON.parse(lsGet(LS_AUTH) || "null"); } catch (e) { auth = null; }
+  if (!auth) { openLogin(); return; }
+  try { boot = await api("bootstrap"); startApp(); }
+  catch (e) { if (e.code !== "AUTH_FAILED") { auth = null; openLogin(); $("login-err").textContent = e.message; } }
 })();
 </script>
-<div style="text-align:center;padding:12px;font-size:11px;color:#2a2f4a">v20260929</div>
 </body>
 </html>
