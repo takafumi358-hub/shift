@@ -118,8 +118,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .form input[type=time],.form input[type=date],.form select{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:11px;font-size:17px}
 .form textarea{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:10px;font-size:15px;min-height:70px;resize:vertical}
 .geo{border-radius:10px;padding:11px 12px;font-size:14px;background:var(--s2);border:1px solid var(--bd)}
-.geo.in{border-color:var(--ok);color:var(--ok)}.geo.out{border-color:var(--ng);color:var(--ng)}
-.btn-geo{border:1px solid var(--brass);color:var(--brass);border-radius:10px;padding:11px;font-weight:700;width:100%}
+.geo.out{border-color:var(--ng);color:var(--ng)}
 .done{font-size:14px;line-height:1.8}
 .done b{font-size:16px}
 .rec-list{display:flex;flex-direction:column}
@@ -275,7 +274,7 @@ const WD = ["日", "月", "火", "水", "木", "金", "土"];
 /* ===== 状態 ===== */
 let GAS_URL = "", auth = null, boot = null, mode = "shift";
 const S = { month: null, data: {}, days: 30, lockedDays: 0, editable: true, viewName: null, brush: "A", dirty: new Set(), timer: null, saving: false };
-const A = { tab: "in", today: null, geo: null, geoCheck: null, recYm: null };
+const A = { tab: "in", today: null, recYm: null };
 
 /* ===== 共通 ===== */
 const $ = id => document.getElementById(id);
@@ -597,7 +596,6 @@ async function loadAtt() {
   if (t.openPrev) $("att-open").innerHTML = `${jpDate(t.openPrev.date)}（${esc(t.openPrev.start)} 出勤）の退勤がまだです。<br><button class="link-btn" style="color:var(--brass);padding:4px 0" onclick="setAttTab('out')">退勤を送信する</button>`;
   // 状況に合わせて開くタブを選ぶ
   A.tab = t.openPrev || (r && r.status === "勤務中") ? "out" : "in";
-  A.geoCheck = null;
   renderAttTab();
   renderRecMonthSeg(); loadRecords();
 }
@@ -608,7 +606,7 @@ function renderAttTab() {
   const t = A.today, r = t.record, f = $("att-form");
   if (A.tab === "in") {
     const done = r && (r.inKind === "出勤" || r.inKind === "遅刻");
-    f.innerHTML = `${done ? `<p class="done">送信済み：<b>${esc(r.inKind)} ${esc(r.start)}</b>（店から約${esc(r.dist)}m）<br><span class="muted">送り直すと修正になります。</span></p>` : ""}
+    f.innerHTML = `${done ? `<p class="done">送信済み：<b>${esc(r.inKind)} ${esc(r.start)}</b><br><span class="muted">送り直すと修正になります。</span></p>` : ""}
       ${r && r.status === "欠勤" ? `<p class="done">今日は欠勤で登録されています。出勤を送ると上書きします。</p>` : ""}
       <div class="form">
         <div><label>区分</label><div class="seg" id="in-kind">
@@ -616,11 +614,8 @@ function renderAttTab() {
           <button aria-pressed="${done && r.inKind === "遅刻"}" data-v="遅刻" onclick="pickKind('in-kind',this)">遅刻</button></div></div>
         <div><label for="in-time">出勤時刻</label><input type="time" id="in-time" value="${done ? esc(r.start) : nowHM()}"></div>
         <div id="in-note-wrap" class="${done && r.inKind === "遅刻" ? "" : "hidden"}"><label for="in-note">遅刻の理由</label><textarea id="in-note" maxlength="200">${done ? esc(r.inNote) : ""}</textarea></div>
-        <div>${!t.store.ready ? '<div class="geo out">店舗の位置が未設定のため出勤できません。管理者に連絡してください。</div>'
-          : `<button class="btn-geo" onclick="checkGeo()">現在地を確認</button><div id="geo-res" class="geo" style="margin-top:8px">${A.geoCheck ? geoText(A.geoCheck) : `${esc(t.store.name)}から${t.store.radius}m以内で出勤できます。`}</div>`}</div>
-        <button class="btn-main" id="in-send" onclick="sendIn()" ${A.geoCheck && A.geoCheck.inRange ? "" : "disabled"}>${done ? "出勤を修正" : "出勤を送信"}</button>
+        <button class="btn-main" id="in-send" onclick="sendIn()">${done ? "出勤を修正" : "出勤を送信"}</button>
       </div>`;
-    if (A.geoCheck) $("geo-res").className = "geo " + (A.geoCheck.inRange ? "in" : "out");
   } else if (A.tab === "out") {
     const target = t.openPrev || (r && (r.inKind === "出勤" || r.inKind === "遅刻") ? r : null);
     if (!target) { f.innerHTML = '<p class="muted">出勤を送信すると、退勤を入力できます。</p>'; return; }
@@ -659,37 +654,20 @@ function workPreview() {
   $("work-prev").textContent = w > 0 ? `実働 ${hm(w)}${e < s ? "（翌日 " + e + " まで）" : ""}` : "休憩が勤務時間より長くなっています";
   $("work-prev").className = "geo " + (w > 0 ? "" : "out");
 }
-function geoText(g) { return g.inRange ? `店から約${g.distance}m（範囲内）。出勤できます。` : g.reason; }
 
-function checkGeo() {
-  if (!navigator.geolocation) { toast("この端末では現在地を取得できません", "err"); return; }
-  $("geo-res").textContent = "現在地を取得中…"; $("geo-res").className = "geo";
-  navigator.geolocation.getCurrentPosition(async pos => {
-    A.geo = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy, ts: Date.now() };
-    try {
-      A.geoCheck = await api("checkLocation", { geo: A.geo });
-      $("geo-res").textContent = geoText(A.geoCheck);
-      $("geo-res").className = "geo " + (A.geoCheck.inRange ? "in" : "out");
-      $("in-send").disabled = !A.geoCheck.inRange;
-    } catch (e) { $("geo-res").textContent = e.message; $("geo-res").className = "geo out"; }
-  }, err => {
-    $("geo-res").className = "geo out";
-    $("geo-res").textContent = err.code === 1 ? "位置情報の利用が許可されていません。ブラウザの設定で、このページの位置情報を「許可」にしてください。" : "現在地を取得できませんでした。もう一度お試しください。";
-  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-}
 async function send(action, entry, btn, okMsg) {
   btn.disabled = true;
   try {
     const res = await api(action, { entry });
     toast(okMsg + (res.edited ? "（修正）" : ""));
-    A.geoCheck = null; await loadAtt();
+    await loadAtt();
   } catch (e) { toast(e.message, "err"); btn.disabled = false; }
 }
 function sendIn() {
   const kind = kindOf("in-kind"), note = $("in-note").value.trim(), start = $("in-time").value;
   if (!start) return toast("出勤時刻を入力してください", "err");
   if (kind === "遅刻" && !note) return toast("遅刻の理由を入力してください", "err");
-  send("checkIn", { kind, start, note, geo: A.geo }, $("in-send"), `${kind}（${start}）を送信しました`);
+  send("checkIn", { kind, start, note }, $("in-send"), `${kind}（${start}）を送信しました`);
 }
 function sendOut(date) {
   const kind = kindOf("out-kind"), note = $("out-note").value.trim(), end = $("out-time").value;
