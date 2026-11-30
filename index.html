@@ -137,6 +137,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .modal-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .modal-btns button{padding:12px;border-radius:10px;font-weight:700;border:1px solid var(--bd)}
 .modal-btns .cp{background:var(--brass);border-color:var(--brass);color:#1b1408}
+/* シフト決定 */
+.modes.three{grid-template-columns:1fr 1fr 1fr}
+.dec-cal .day .k{font-size:10px;font-weight:700;color:var(--mu)}
+.dec-cal .day.has{background:rgba(200,161,90,.22);border-color:var(--brass)}
+.dec-cal .day.has .k{color:var(--brass)}
+.dec-cal .day.sel{box-shadow:0 0 0 2px var(--tx) inset}
+.dec-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.dec-sub{font-size:13px;color:var(--mu);font-weight:700;margin:14px 0 4px}
+.dec-row{border-top:1px solid var(--bd);padding:9px 0}
+.dec-row:first-of-type{border-top:none}
+.dec-pick{display:flex;align-items:center;gap:10px;font-size:15px;text-align:left}
+.dec-pick .box{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--bd);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.dec-pick[aria-pressed="true"] .box{background:var(--brass);border-color:var(--brass);color:#1b1408}
+.wish{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--mu)}
+.wish .key{display:inline-block;min-width:20px;text-align:center;border-radius:5px;font-weight:800;padding:0 5px;color:#10231c;font-size:12px}
+.dec-edit{margin:8px 0 2px 32px;display:flex;flex-direction:column;gap:8px}
+.dec-edit .seg button{padding:5px 12px;font-size:13px}
+.times{display:flex;align-items:center;gap:6px}
+.times input{flex:1;min-width:0;background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:7px;font-size:16px}
+#dec-text{width:100%;min-height:150px;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:10px;font-size:14px;line-height:1.7;resize:vertical}
 .foot{text-align:center;font-size:11px;color:var(--bd);padding:24px 0 30px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -182,6 +202,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <div class="modes" role="group" aria-label="モード">
         <button class="mode-btn" data-mode="shift" onclick="setMode('shift')">シフト入力</button>
         <button class="mode-btn" data-mode="att" onclick="setMode('att')">出退勤</button>
+        <button class="mode-btn hidden" data-mode="decide" onclick="setMode('decide')">シフト決定</button>
       </div>
     </div>
   </header>
@@ -246,7 +267,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <button id="rec-copy" class="btn-ghost hidden" style="margin-top:10px;width:100%" onclick="openAttSummary()">勤怠まとめをコピー</button>
     </div>
   </main>
-  <div class="foot">v20261130</div>
+  <!-- シフト決定（管理者） -->
+  <main id="m-decide" class="wrap hidden">
+    <div class="section row">
+      <div id="dec-month-seg" class="seg" role="group" aria-label="月"></div>
+      <div class="save-state"><span class="dot" id="dec-dot"></span><span id="dec-label"></span></div>
+    </div>
+    <div class="section">
+      <div id="dec-cal" class="cal dec-cal" aria-label="カレンダー"></div>
+      <p class="hint">日付を押すと、その日に出勤できる人が出ます。数字は「決定した人数／出勤できる人数」です。</p>
+    </div>
+    <div class="section panel" id="dec-day"></div>
+    <div class="section"><button class="btn-ghost" style="width:100%" onclick="openMonthLine()">この月の決定シフトをLINE用にまとめる</button></div>
+  </main>
+
+  <div class="foot">v20261201</div>
 </div>
 
 <div id="toast" class="hidden" role="status"></div>
@@ -350,6 +385,7 @@ async function doLogin() {
 }
 async function logout(expired) {
   await flushShift().catch(() => {});
+  await flushDecide().catch(() => {});
   auth = null; boot = null; lsSet(LS_AUTH, null);
   openLogin();
   if (expired) $("login-err").textContent = "PINが変更されたため、もう一度ログインしてください。";
@@ -361,16 +397,24 @@ function startApp() {
   S.month = boot.months[0];
   S.viewName = boot.me.role === "admin" ? (boot.staff[0] || null) : boot.me.name;
   A.recYm = boot.today.slice(0, 7);
-  setMode(lsGet(LS_MODE) === "att" ? "att" : "shift");
+  const admin = boot.me.role === "admin";
+  document.querySelector('[data-mode="decide"]').classList.toggle("hidden", !admin);
+  document.querySelector(".modes").classList.toggle("three", admin);
+  Dd.month = boot.months[1]; Dd.date = null;
+  const last = lsGet(LS_MODE);
+  setMode(last === "att" || (last === "decide" && admin) ? last : "shift");
 }
 
 async function setMode(m) {
   await flushShift().catch(() => {});
+  await flushDecide().catch(() => {});
+  if (m === "decide" && boot.me.role !== "admin") m = "shift";
   mode = m; lsSet(LS_MODE, m);
   document.querySelectorAll(".mode-btn").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === m));
   $("m-shift").classList.toggle("hidden", m !== "shift");
   $("m-att").classList.toggle("hidden", m !== "att");
-  if (m === "shift") loadShift(); else loadAtt();
+  $("m-decide").classList.toggle("hidden", m !== "decide");
+  if (m === "shift") loadShift(); else if (m === "att") loadAtt(); else loadDecide();
 }
 
 /* ================= シフト入力 ================= */
@@ -590,9 +634,11 @@ async function loadAtt() {
   $("att-date").textContent = jpDate(t.today);
   const st = !r ? ["未出勤", "ng"] : r.status === "勤務中" ? ["勤務中", "mid"] : r.status === "退勤済" ? ["退勤済", "ok"] : r.status === "欠勤" ? ["欠勤", "ng"] : [r.status, "mid"];
   $("att-status").textContent = st[0]; $("att-status").className = "tag " + st[1];
-  $("att-plan").innerHTML = t.planned.keys.length
+  $("att-plan").innerHTML = t.decided
+    ? `今日のシフト：<b>${hmShort(t.decided.start)}〜${hmShort(t.decided.end)}</b>`
+    : t.planned.keys.length
     ? "シフト希望：" + t.planned.keys.map(k => `<span class="key" style="background:var(--${k})">${k}</span>${SHIFTS.find(s => s.k === k).time}`).join("　") + (t.planned.ot ? "　☀残業可" : "")
-    : '<span class="muted">今日のシフト希望は入っていません</span>';
+    : '<span class="muted">今日のシフトはまだ決まっていません</span>';
   $("att-open").classList.toggle("hidden", !t.openPrev);
   if (t.openPrev) $("att-open").innerHTML = `${jpDate(t.openPrev.date)}（${esc(t.openPrev.start)} 出勤）の退勤がまだです。<br><button class="link-btn" style="color:var(--brass);padding:4px 0" onclick="setAttTab('out')">退勤を送信する</button>`;
   // 状況に合わせて開くタブを選ぶ
@@ -727,8 +773,176 @@ function openAttSummary() {
   openModal(`勤怠まとめ（${m}月）`, lines.join("\n"));
 }
 
+/* ================= シフト決定（管理者） ================= */
+const PRESET = { A: { start: "19:00", end: "03:00" }, B: { start: "19:00", end: "23:30" }, C: { start: "20:00", end: "01:00" }, D: { start: "22:00", end: "03:00" } };
+const Dd = { month: null, wishes: {}, decided: {}, days: 30, date: null, rowNames: [], dirty: new Set(), timer: null, saving: false, showOthers: false };
+function hmShort(t) { const [h, m] = String(t).split(":"); return Number(h) + ":" + m; }
+function sortMin(t) { const [h, m] = t.split(":").map(Number); return (h < 6 ? h + 24 : h) * 60 + m; }
+function decYmd(i) { return Dd.month.replace("_", "-") + "-" + pad(i + 1); }
+function decWd(i) { const [y, m] = Dd.month.split("_").map(Number); return new Date(y, m - 1, i + 1).getDay(); }
+function wishOf(name, i) {
+  const r = Dd.wishes[name]; if (!r || !r.data) return { keys: [], ng: false, ot: false, none: true };
+  const keys = KEYS.filter(k => r.data[k] && r.data[k][i] === "o");
+  return { keys, ng: !keys.length && KEYS.some(k => r.data[k] && r.data[k][i] === "x"), ot: !!(r.data.OT && r.data.OT[i] === "o"), none: false };
+}
+function dayList(date) { return (Dd.decided[date] || []).slice(); }
+function availCount(i) { return boot.staff.filter(n => wishOf(n, i).keys.length).length; }
+
+async function loadDecide() {
+  renderDecMonthSeg(); decSave("load");
+  try {
+    const [w, d] = await Promise.all([api("getShift", { month: Dd.month }), api("getDecided", { month: Dd.month })]);
+    Dd.wishes = w.data || {}; Dd.days = w.days; Dd.decided = d.data || {};
+    decSave(Dd.dirty.size ? "dirty" : "ok");
+  } catch (e) { decSave("err"); toast("読み込めませんでした：" + e.message, "err"); }
+  const prefix = Dd.month.replace("_", "-");
+  if (!Dd.date || !Dd.date.startsWith(prefix)) Dd.date = boot.today.startsWith(prefix) ? boot.today : prefix + "-01";
+  Dd.showOthers = false;
+  renderDecCal(); renderDecDay();
+}
+function renderDecMonthSeg() {
+  $("dec-month-seg").innerHTML = boot.months.map((mk, i) =>
+    `<button aria-pressed="${mk === Dd.month}" onclick="selectDecMonth('${mk}')">${mLabel(mk)}（${i ? "来月" : "今月"}）</button>`).join("");
+}
+async function selectDecMonth(mk) {
+  if (mk === Dd.month) return;
+  await flushDecide().catch(() => {});
+  Dd.month = mk; Dd.date = null; loadDecide();
+}
+function renderDecCal() {
+  const [y, m] = Dd.month.split("_").map(Number);
+  const first = new Date(y, m - 1, 1).getDay();
+  let h = WD.map((w, i) => `<div class="wd${i === 0 ? " sun" : i === 6 ? " sat" : ""}">${w}</div>`).join("");
+  for (let i = 0; i < first; i++) h += '<div class="blank"></div>';
+  for (let i = 0; i < Dd.days; i++) {
+    const date = decYmd(i), wd = decWd(i), n = dayList(date).length;
+    const cls = ["day", wd === 0 ? "sun" : wd === 6 ? "sat" : "", n ? "has" : "", date === Dd.date ? "sel" : "", date === boot.today ? "today" : ""].join(" ");
+    h += `<button class="${cls}" onclick="selectDecDate('${date}')" aria-label="${i + 1}日 決定${n}人"><span class="n">${i + 1}</span><span class="k">${n}/${availCount(i)}</span></button>`;
+  }
+  $("dec-cal").innerHTML = h;
+}
+function selectDecDate(date) { Dd.date = date; Dd.showOthers = false; renderDecCal(); renderDecDay(); $("dec-day").scrollIntoView({ behavior: "smooth", block: "start" }); }
+
+function wishBadges(w) {
+  if (w.none) return '<span>未入力</span>';
+  if (w.ng) return '<span style="color:var(--ng)">× 不可</span>';
+  if (!w.keys.length) return '<span>未入力</span>';
+  return w.keys.map(k => `<span class="key" style="background:var(--${k})">${k}</span>`).join("") + (w.ot ? " ☀残業可" : "");
+}
+function decRow(name, idx, i, list) {
+  const e = list.find(x => x.name === name), w = wishOf(name, i);
+  return `<div class="dec-row">
+    <div class="row">
+      <button class="dec-pick" aria-pressed="${!!e}" onclick="togglePick(${idx})"><span class="box">${e ? "✓" : ""}</span><b>${esc(name)}</b></button>
+      <span class="wish">希望 ${wishBadges(w)}</span>
+    </div>
+    ${e ? `<div class="dec-edit">
+      <div class="seg">${KEYS.map(k => `<button aria-pressed="${e.key === k}" onclick="setPreset(${idx},'${k}')">${k}</button>`).join("")}${e.key === "custom" ? '<span class="tag mid" style="align-self:center">時間を変更</span>' : ""}</div>
+      <div class="times"><input type="time" aria-label="${esc(name)}の開始" value="${e.start}" onchange="setTime(${idx},'start',this.value)"><span>〜</span><input type="time" aria-label="${esc(name)}の終了" value="${e.end}" onchange="setTime(${idx},'end',this.value)"></div>
+    </div>` : ""}
+  </div>`;
+}
+function renderDecDay() {
+  const date = Dd.date; if (!date) return;
+  const i = Number(date.slice(8)) - 1, list = dayList(date);
+  const avail = boot.staff.filter(n => wishOf(n, i).keys.length);
+  const others = boot.staff.filter(n => !avail.includes(n));
+  const pickedOthers = others.filter(n => list.some(x => x.name === n));
+  const shownOthers = Dd.showOthers ? others : pickedOthers;
+  Dd.rowNames = avail.concat(shownOthers);
+  $("dec-day").innerHTML = `
+    <div class="dec-head"><div class="today-date">${jpDate(date)}</div><span class="muted">決定 ${list.length}人</span></div>
+    <div class="dec-sub">出勤できる人（${avail.length}人）</div>
+    ${avail.length ? avail.map((n, k) => decRow(n, k, i, list)).join("") : '<p class="muted">この日に出勤できる人はいません。</p>'}
+    ${shownOthers.length ? `<div class="dec-sub">その他のメンバー</div>${shownOthers.map((n, k) => decRow(n, avail.length + k, i, list)).join("")}` : ""}
+    ${others.length > pickedOthers.length ? `<button class="link-btn" onclick="Dd.showOthers=!Dd.showOthers;renderDecDay()">${Dd.showOthers ? "その他のメンバーを隠す" : `不可・未入力の人も表示（${others.length}人）`}</button>` : ""}
+    <div class="dec-sub">LINE用テキスト</div>
+    <textarea id="dec-text" aria-label="LINE用テキスト">${esc(dayText(date))}</textarea>
+    <button class="btn-main" onclick="copyText($('dec-text').value)">コピーする</button>`;
+}
+function dayText(date) {
+  const list = dayList(date).sort((a, b) => sortMin(a.start) - sortMin(b.start));
+  if (!list.length) return `${jpDate(date)}のシフトはまだ決まっていません。`;
+  return [`【3TREES シフトのお知らせ】`, jpDate(date), ...list.map(m => `・${m.name}　${hmShort(m.start)}〜${hmShort(m.end)}`), "", "よろしくお願いします。"].join("\n");
+}
+function openMonthLine() {
+  const dates = Object.keys(Dd.decided).filter(d => Dd.decided[d].length).sort();
+  const [y, m] = Dd.month.split("_").map(Number);
+  if (!dates.length) return toast(`${m}月の決定シフトはまだありません`, "info");
+  const lines = [`【3TREES ${m}月のシフト】`, ""];
+  dates.forEach(d => {
+    const [, mm, dd] = d.split("-").map(Number);
+    lines.push(`■${mm}/${dd}（${WD[new Date(y, mm - 1, dd).getDay()]}）`);
+    dayList(d).sort((a, b) => sortMin(a.start) - sortMin(b.start)).forEach(x => lines.push(`${x.name}　${hmShort(x.start)}〜${hmShort(x.end)}`));
+    lines.push("");
+  });
+  lines.push("よろしくお願いします。");
+  openModal(`${m}月の決定シフト（LINE用）`, lines.join("\n"));
+  $("modal-text").readOnly = false;
+}
+function updateDay(date, list) {
+  Dd.decided[date] = list.sort((a, b) => sortMin(a.start) - sortMin(b.start));
+  Dd.dirty.add(date); decSave("dirty");
+  clearTimeout(Dd.timer); Dd.timer = setTimeout(() => flushDecide(), 700);
+  renderDecCal(); renderDecDay();
+}
+function togglePick(idx) {
+  const name = Dd.rowNames[idx], date = Dd.date, i = Number(date.slice(8)) - 1;
+  let list = dayList(date);
+  if (list.some(x => x.name === name)) list = list.filter(x => x.name !== name);
+  else { const k = wishOf(name, i).keys[0] || "A"; list.push({ name, key: k, start: PRESET[k].start, end: PRESET[k].end }); }
+  updateDay(date, list);
+}
+function setPreset(idx, k) {
+  const name = Dd.rowNames[idx], list = dayList(Dd.date).map(x => x.name === name ? { name, key: k, start: PRESET[k].start, end: PRESET[k].end } : x);
+  updateDay(Dd.date, list);
+}
+function setTime(idx, field, val) {
+  if (!val) return;
+  const name = Dd.rowNames[idx];
+  const list = dayList(Dd.date).map(x => {
+    if (x.name !== name) return x;
+    const y = Object.assign({}, x, { [field]: val });
+    const hit = KEYS.find(k => PRESET[k].start === y.start && PRESET[k].end === y.end);
+    y.key = hit || "custom"; return y;
+  });
+  updateDay(Dd.date, list);
+}
+function decSave(st) {
+  const map = { load: ["var(--brass)", "読み込み中…"], saving: ["var(--brass)", "保存中…"], ok: ["var(--ok)", "保存済み"],
+    err: ["var(--ng)", "未保存（タップで再送）"], dirty: ["var(--brass)", "変更あり"] };
+  const [c, l] = map[st] || ["var(--bd)", ""];
+  $("dec-dot").style.background = c; $("dec-label").textContent = l; $("dec-label").style.color = st === "err" ? c : "";
+  $("dec-label").onclick = st === "err" ? () => flushDecide() : null;
+}
+async function flushDecide() {
+  clearTimeout(Dd.timer); Dd.timer = null;
+  if (Dd.saving) await Dd.saving;
+  if (!Dd.dirty.size) return true;
+  const month = Dd.month, dates = Array.from(Dd.dirty);
+  Dd.dirty.clear(); decSave("saving");
+  Dd.saving = (async () => {
+    let ok = true;
+    for (const date of dates) {
+      try {
+        const members = dayList(date).map(x => ({ name: x.name, key: x.key, start: x.start, end: x.end }));
+        await api("saveDecidedDay", { month, date, members });
+      } catch (e) { ok = false; if (Dd.month === month) Dd.dirty.add(date); toast("保存できませんでした：" + e.message, "err"); }
+    }
+    if (Dd.month === month) decSave(ok ? (Dd.dirty.size ? "dirty" : "ok") : "err");
+    return ok;
+  })();
+  const ok = await Dd.saving; Dd.saving = false; return ok;
+}
+window.addEventListener("beforeunload", e => { if (Dd.dirty.size) { flushDecide(); e.preventDefault(); e.returnValue = ""; } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushDecide(); });
+
 /* モーダル */
-function openModal(title, text) { $("modal-title").textContent = title; $("modal-text").value = text; $("modal").classList.remove("hidden"); }
+function openModal(title, text) { $("modal-title").textContent = title; $("modal-text").value = text; $("modal-text").readOnly = true; $("modal").classList.remove("hidden"); }
+function copyText(text) {
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast("コピーしました。LINEに貼り付けて送ってください"))
+    .catch(() => { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); toast("コピーしました"); });
+}
 function closeModal() { $("modal").classList.add("hidden"); }
 function copyModal() {
   const t = $("modal-text");
