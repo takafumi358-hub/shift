@@ -81,7 +81,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .day .k{font-size:11px;font-weight:800;line-height:1;min-height:11px}
 .day.sun .n{color:#e48b7c}.day.sat .n{color:#8fb7e0}
 .day.today{box-shadow:0 0 0 2px var(--tx) inset}
-.day:disabled{opacity:.32;cursor:default}
+.day:disabled{cursor:default}
+.day.past{opacity:.32}
 .day.p-A{background:var(--A);border-color:var(--A);color:#1b1408}
 .day.p-B{background:var(--B);border-color:var(--B);color:#0f2018}
 .day.p-C{background:var(--C);border-color:var(--C);color:#1d0f19}
@@ -447,7 +448,7 @@ function renderShift() {
 }
 function dayCell(r, i, todayIdx, edit) {
   const wd = dayInfo(i), ks = dayKeys(r, i), ng = dayNg(r, i), ot = r.data.OT[i] === "o";
-  const cls = ["day", wd === 0 ? "sun" : wd === 6 ? "sat" : "", i === todayIdx ? "today" : "", ks.length ? "p-" + ks[0] : ng ? "p-X" : ""].join(" ");
+  const cls = ["day", wd === 0 ? "sun" : wd === 6 ? "sat" : "", i === todayIdx ? "today" : "", i < S.lockedDays ? "past" : "", ks.length ? "p-" + ks[0] : ng ? "p-X" : ""].join(" ");
   const off = !edit || i < S.lockedDays;
   const label = `${i + 1}日 ${ks.length ? "シフト" + ks.join("・") : ng ? "出勤できない" : "未入力"}${ot ? " 残業可" : ""}`;
   return `<button class="${cls}" id="d${i}" ${off ? "disabled" : ""} onclick="paintDay(${i})" aria-label="${label}"><span class="n">${i + 1}</span><span class="k">${ks.join("") || (ng ? "×" : "")}</span>${ot ? '<span class="ot" aria-hidden="true">☀</span>' : ""}</button>`;
