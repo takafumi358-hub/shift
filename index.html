@@ -137,6 +137,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .modal-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .modal-btns button{padding:12px;border-radius:10px;font-weight:700;border:1px solid var(--bd)}
 .modal-btns .cp{background:var(--brass);border-color:var(--brass);color:#1b1408}
+/* 閲覧のみ・修正モード */
+.edit-toggle{border:1px solid var(--bd);border-radius:20px;padding:6px 14px;font-size:13px;font-weight:700;color:var(--mu);background:var(--s1)}
+.edit-toggle[aria-pressed="true"]{background:var(--ng);border-color:var(--ng);color:#fff}
+.view-note{margin-top:10px;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600;background:var(--s2);border:1px solid var(--bd);color:var(--mu)}
+.view-note.editing{background:rgba(208,106,88,.12);border-color:var(--ng);color:var(--ng)}
 /* 日付を選ぶ画面 */
 #picker{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center}
 #picker .sheet{background:var(--s1);border-radius:18px 18px 0 0;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px))}
@@ -224,9 +229,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <div id="month-seg" class="seg" role="group" aria-label="月"></div>
       <div class="save-state"><span class="dot" id="save-dot"></span><span id="save-label"></span></div>
     </div>
-    <div id="admin-staff" class="section hidden">
-      <div class="muted" style="margin-bottom:8px">表示するスタッフ</div>
+    <div id="admin-staff" class="section">
+      <div class="row" style="margin-bottom:8px">
+        <div class="muted">表示するスタッフ</div>
+        <button id="edit-toggle" class="edit-toggle hidden" aria-pressed="false" onclick="toggleEditMode()">✎ 修正モード</button>
+      </div>
       <div id="staff-seg" class="seg" role="group" aria-label="スタッフ"></div>
+      <div id="view-note" class="view-note hidden"></div>
     </div>
     <div class="section">
       <div class="row">
@@ -336,7 +345,7 @@ const WD = ["日", "月", "火", "水", "木", "金", "土"];
 
 /* ===== 状態 ===== */
 let GAS_URL = "", auth = null, boot = null, mode = "shift";
-const S = { month: null, data: {}, days: 30, lockedDays: 0, editable: true, viewName: null, brush: "A", dirty: new Set(), timer: null, saving: false };
+const S = { month: null, data: {}, days: 30, lockedDays: 0, editable: true, viewName: null, brush: "A", dirty: new Set(), timer: null, saving: false, editMode: false };
 const A = { tab: "in", today: null, recYm: null };
 
 /* ===== 共通 ===== */
@@ -423,6 +432,7 @@ function startApp() {
   $("me-name").textContent = boot.me.name;
   S.month = boot.months[0];
   S.viewName = boot.me.role === "admin" ? (boot.staff[0] || null) : boot.me.name;
+  S.editMode = false;
   A.recYm = boot.today.slice(0, 7);
   const admin = boot.me.role === "admin";
   document.querySelector('[data-mode="decide"]').classList.toggle("hidden", !admin);
@@ -436,6 +446,7 @@ async function setMode(m) {
   await flushShift().catch(() => {});
   await flushDecide().catch(() => {});
   if (m === "decide" && boot.me.role !== "admin") m = "shift";
+  S.editMode = false;
   mode = m; lsSet(LS_MODE, m);
   document.querySelectorAll(".mode-btn").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === m));
   $("m-shift").classList.toggle("hidden", m !== "shift");
@@ -458,11 +469,19 @@ function dayKeys(r, i) { return KEYS.filter(k => r.data[k][i] === "o"); }
 function dayNg(r, i) { return dayKeys(r, i).length === 0 && KEYS.some(k => r.data[k][i] === "x"); }
 function cntWork(r) { let n = 0; for (let i = 0; i < S.days; i++) if (dayKeys(r, i).length) n++; return n; }
 function cntOT(r) { return r.data.OT.filter(v => v === "o").length; }
-function canEdit() { return S.editable && S.viewName && (boot.me.role === "admin" || S.viewName === boot.me.name) && !recOf(S.viewName).confirmed; }
+/** 自分の表は編集できる。他人の表は閲覧のみ。管理者は「修正モード」のときだけ編集できる */
+function canChange() { return S.editable && !!S.viewName && (S.viewName === boot.me.name || (boot.me.role === "admin" && S.editMode)); }
+function canEdit() { return canChange() && !recOf(S.viewName).confirmed; }
+function toggleEditMode() {
+  S.editMode = !S.editMode;
+  if (!S.editMode) flushShift().catch(() => {});
+  renderShift();
+  toast(S.editMode ? "修正モード：スタッフのシフトを変更できます" : "閲覧のみに戻しました", "info");
+}
 
 async function loadShift() {
   renderMonthSeg(); renderBrushes();
-  $("admin-staff").classList.toggle("hidden", boot.me.role !== "admin");
+  $("edit-toggle").classList.toggle("hidden", boot.me.role !== "admin");
   $("summary-btn").classList.toggle("hidden", boot.me.role !== "admin");
   setSave("load");
   try {
@@ -476,7 +495,7 @@ async function loadShift() {
 async function selectMonth(mk) {
   if (mk === S.month) return;
   await flushShift().catch(() => {});
-  S.month = mk; S.data = {}; loadShift();
+  S.month = mk; S.data = {}; S.editMode = false; loadShift();
 }
 function renderMonthSeg() {
   $("month-seg").innerHTML = boot.months.map((mk, i) =>
@@ -491,20 +510,25 @@ function setBrush(k) { S.brush = k; renderBrushes(); renderHint(); }
 function renderHint() {
   const b = S.brush;
   const what = KEYS.includes(b) ? `シフト${b}（${SHIFTS.find(s => s.k === b).time}）` : b === "X" ? "出勤できない日" : b === "OT" ? "残業できる日" : "入力を消したい日";
+  const other = S.viewName !== boot.me.name;
   $("cal-hint").textContent = !S.editable ? "この月は閲覧のみです。"
+    : other && !canChange() ? (boot.me.role === "admin" ? "閲覧のみです。変更するときは右上の「修正モード」を押してください。" : "ほかの人のシフトは見るだけで、変更はできません。")
     : recOf(S.viewName).confirmed ? "確定済みです。変更するときは「修正する」を押してください。"
     : `${what}をタップ。もう一度タップで取り消し。曜日を押すと、その曜日をまとめて入力します。`;
 }
 
 function renderShift() {
   const name = S.viewName;
-  if (boot.me.role === "admin") {
-    $("staff-seg").innerHTML = boot.staff.map(n => `<button aria-pressed="${n === name}" onclick="selectStaff(this.dataset.n)" data-n="${esc(n)}">${esc(n)}${S.data[n] && S.data[n].confirmed ? " ✓" : ""}</button>`).join("");
-  }
+  $("staff-seg").innerHTML = boot.staff.map(n => `<button aria-pressed="${n === name}" onclick="selectStaff(this.dataset.n)" data-n="${esc(n)}">${n === boot.me.name ? "自分" : esc(n)}${S.data[n] && S.data[n].confirmed ? " ✓" : ""}</button>`).join("");
+  const et = $("edit-toggle"); et.setAttribute("aria-pressed", S.editMode); et.textContent = S.editMode ? "✎ 修正モード中" : "✎ 修正モード";
   if (!name) { $("cal").innerHTML = ""; return; }
-  const r = recOf(name), edit = canEdit();
+  const r = recOf(name), edit = canEdit(), other = name !== boot.me.name;
+  const note = $("view-note");
+  note.classList.toggle("hidden", !other);
+  note.classList.toggle("editing", other && canChange());
+  note.textContent = !other ? "" : canChange() ? `修正モード中：${name} さんのシフトを変更しています` : `${name} さんのシフトを表示中（閲覧のみ）`;
   $("st-work").textContent = cntWork(r); $("st-ot").textContent = cntOT(r);
-  $("confirm-area").innerHTML = !S.editable ? (r.confirmed ? '<span class="confirmed-note">確定済み</span>' : "")
+  $("confirm-area").innerHTML = !S.editable || !canChange() ? (r.confirmed ? '<span class="confirmed-note">確定済み</span>' : other ? '<span class="muted">未確定</span>' : "")
     : r.confirmed ? `<span class="confirmed-note">確定済み</span> <button class="btn-ghost" onclick="setConfirmed(false)">修正する</button>`
     : `<button class="btn-confirm" onclick="setConfirmed(true)">確定する</button>`;
   const [y, m] = S.month.split("_").map(Number);
@@ -567,6 +591,7 @@ function paintWeekday(w) {
 function selectStaff(n) { flushShift().catch(() => {}); S.viewName = n; renderShift(); }
 
 async function setConfirmed(v) {
+  if (!canChange()) return;
   const name = S.viewName, r = recOf(name);
   r.confirmed = v;
   renderShift(); schedSave(name);
@@ -623,7 +648,7 @@ function renderStatus() {
   $("status-list").innerHTML = names.map(n => {
     const r = S.data[n] && S.data[n].data ? recOf(n) : null;
     const done = r && r.confirmed;
-    return `<button class="status-row" ${boot.me.role === "admin" ? `onclick="selectStaff(this.dataset.n)"` : "disabled"} data-n="${esc(n)}">
+    return `<button class="status-row" onclick="selectStaff(this.dataset.n);$('admin-staff').scrollIntoView({behavior:'smooth'})" data-n="${esc(n)}">
       <span><b>${esc(n)}</b></span>
       <span class="muted">出勤可 ${r ? cntWork(r) : 0}日・残業可 ${r ? cntOT(r) : 0}日 <span class="tag ${done ? "ok" : r ? "mid" : "ng"}">${done ? "確定" : r ? "入力中" : "未入力"}</span></span>
     </button>`;
