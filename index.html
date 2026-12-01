@@ -137,6 +137,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .modal-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .modal-btns button{padding:12px;border-radius:10px;font-weight:700;border:1px solid var(--bd)}
 .modal-btns .cp{background:var(--brass);border-color:var(--brass);color:#1b1408}
+/* 日付を選ぶ画面 */
+#picker{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center}
+#picker .sheet{background:var(--s1);border-radius:18px 18px 0 0;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+.chk{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--s2);font-weight:700;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--brass)}
+.pk-cal{margin-top:10px}
+.pk-cal .day .k{font-size:10px;color:var(--mu);font-weight:700}
+.pk-cal .day[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#1b1408}
+.pk-cal .day[aria-pressed="true"] .n,.pk-cal .day[aria-pressed="true"] .k{color:#1b1408}
+.pk-cal .wd{cursor:pointer}
+.pk-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;flex-wrap:wrap}
 /* シフト決定 */
 .modes.three{grid-template-columns:1fr 1fr 1fr}
 .dec-cal .day .k{font-size:10px;font-weight:700;color:var(--mu)}
@@ -231,7 +242,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <div class="section">
       <div class="row" style="margin-bottom:6px">
         <h2 class="h2" style="margin:0">全員の状況</h2>
-        <button id="summary-btn" class="btn-ghost hidden" onclick="openShiftSummary()">まとめをコピー</button>
+        <button id="summary-btn" class="btn-ghost hidden" onclick="openShiftSummary()">まとめる</button>
       </div>
       <div class="panel"><div id="status-list" class="status-list"></div></div>
     </div>
@@ -278,13 +289,29 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <p class="hint">日付を押すと、その日に出勤できる人が出ます。数字は「決定した人数／出勤できる人数」です。</p>
     </div>
     <div class="section panel" id="dec-day"></div>
-    <div class="section"><button class="btn-ghost" style="width:100%" onclick="openMonthLine()">この月の決定シフトをLINE用にまとめる</button></div>
+    <div class="section"><button class="btn-ghost" style="width:100%" onclick="openMonthLine()">日付を選んでLINE用にまとめる</button></div>
   </main>
 
   <div class="foot">v20261201</div>
 </div>
 
 <div id="toast" class="hidden" role="status"></div>
+<div id="picker" class="hidden" onclick="if(event.target===this)closePicker()">
+  <div class="sheet" role="dialog" aria-labelledby="pk-title">
+    <h2 class="h2" id="pk-title"></h2>
+    <label class="chk"><input type="checkbox" id="pk-all" onchange="pkToggleAll()"><span id="pk-all-label"></span></label>
+    <div id="pk-cal" class="cal pk-cal"></div>
+    <p class="hint">まとめたい日付を押してください（複数選べます）。曜日を押すと、その曜日をまとめて選べます。</p>
+    <div class="pk-foot">
+      <span id="pk-count" class="muted"></span>
+      <div id="pk-format" class="seg hidden" role="group" aria-label="まとめ方">
+        <button data-f="date" onclick="pkFormat('date')">日付ごと</button>
+        <button data-f="person" onclick="pkFormat('person')">人ごと</button>
+      </div>
+    </div>
+    <div class="modal-btns"><button onclick="closePicker()">キャンセル</button><button class="cp" onclick="pkDone()">まとめる</button></div>
+  </div>
+</div>
 <div id="modal" class="hidden" onclick="if(event.target===this)closeModal()">
   <div class="sheet">
     <h2 class="h2" id="modal-title"></h2>
@@ -602,20 +629,107 @@ function renderStatus() {
     </button>`;
   }).join("");
 }
+/* ===== 日付を選ぶ画面（シフト希望まとめ・決定シフトのLINE用で共通） ===== */
+const PK = { month: null, days: 30, sel: new Set(), all: false, info: null, onDone: null, format: "date", formats: false };
+function openPicker(o) {
+  Object.assign(PK, { month: o.month, days: o.days, sel: new Set(o.preselect || []), all: false, info: o.info, onDone: o.onDone, format: o.format || "date", formats: !!o.formats });
+  $("pk-title").textContent = o.title;
+  const [, m] = o.month.split("_").map(Number);
+  $("pk-all-label").textContent = `今月すべてを選ぶ（${m}月 1か月分）`;
+  $("pk-all").checked = false;
+  $("pk-format").classList.toggle("hidden", !PK.formats);
+  renderPicker();
+  $("picker").classList.remove("hidden");
+}
+function closePicker() { $("picker").classList.add("hidden"); }
+function pkWd(i) { const [y, m] = PK.month.split("_").map(Number); return new Date(y, m - 1, i + 1).getDay(); }
+function renderPicker() {
+  const [y, m] = PK.month.split("_").map(Number);
+  const first = new Date(y, m - 1, 1).getDay();
+  let h = WD.map((w, i) => `<button class="wd${i === 0 ? " sun" : i === 6 ? " sat" : ""}" ${PK.all ? "disabled" : ""} onclick="pkWeekday(${i})" aria-label="${w}曜日をまとめて選ぶ">${w}</button>`).join("");
+  for (let i = 0; i < first; i++) h += '<div class="blank"></div>';
+  for (let i = 0; i < PK.days; i++) {
+    const on = PK.all || PK.sel.has(i), wd = pkWd(i);
+    h += `<button class="day${wd === 0 ? " sun" : wd === 6 ? " sat" : ""}" aria-pressed="${on}" ${PK.all ? "disabled" : ""} onclick="pkDay(${i})"><span class="n">${i + 1}</span><span class="k">${PK.info ? PK.info(i) : ""}</span></button>`;
+  }
+  $("pk-cal").innerHTML = h;
+  $("pk-count").textContent = PK.all ? "1か月分をまとめます" : PK.sel.size ? `${PK.sel.size}日を選択中` : "日付を選んでください";
+  document.querySelectorAll("#pk-format button").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === PK.format));
+}
+function pkDay(i) { PK.sel.has(i) ? PK.sel.delete(i) : PK.sel.add(i); renderPicker(); }
+function pkWeekday(w) {
+  const idx = []; for (let i = 0; i < PK.days; i++) if (pkWd(i) === w) idx.push(i);
+  const allOn = idx.every(i => PK.sel.has(i));
+  idx.forEach(i => allOn ? PK.sel.delete(i) : PK.sel.add(i));
+  renderPicker();
+}
+function pkToggleAll() {
+  PK.all = $("pk-all").checked;
+  if (PK.formats) PK.format = PK.all ? "person" : "date"; // 1か月分は人ごと、数日分は日付ごとが見やすい
+  renderPicker();
+}
+function pkFormat(f) { PK.format = f; renderPicker(); }
+function pkDone() {
+  const idxs = PK.all ? Array.from({ length: PK.days }, (_, i) => i) : Array.from(PK.sel).sort((a, b) => a - b);
+  if (!idxs.length) return toast("日付を選ぶか、「今月すべてを選ぶ」にチェックを入れてください", "err");
+  closePicker();
+  PK.onDone(idxs, PK.all, PK.format);
+}
+/** まとめの見出し用。1か月分なら「2026年12月」、それ以外は「12/4・12/5」 */
+function pkRangeLabel(month, idxs, all) {
+  const [y, m] = month.split("_").map(Number);
+  if (all) return `${y}年${m}月`;
+  const shown = idxs.slice(0, 6).map(i => `${m}/${i + 1}`).join("・");
+  return idxs.length > 6 ? `${shown} ほか（${idxs.length}日分）` : shown;
+}
+function mdw(month, i) { const [y, m] = month.split("_").map(Number); return `${m}/${i + 1}（${WD[new Date(y, m - 1, i + 1).getDay()]}）`; }
+
+/* シフト希望のまとめ（管理者） */
 function openShiftSummary() {
-  const [y, m] = S.month.split("_").map(Number);
-  const lines = [`【3trees シフト希望 ${y}年${m}月】`, ""];
+  openPicker({
+    title: "シフト希望をまとめる", month: S.month, days: S.days, formats: true, format: "date",
+    info: i => { const n = boot.staff.filter(x => S.data[x] && dayKeys(recOf(x), i).length).length; return n ? n + "人" : ""; },
+    onDone: (idxs, all, format) => {
+      const label = pkRangeLabel(S.month, idxs, all);
+      const text = format === "person" ? shiftSummaryByPerson(idxs, label) : shiftSummaryByDate(idxs, label);
+      openModal(`シフト希望のまとめ（${label}）`, text);
+    },
+  });
+}
+function shiftSummaryByPerson(idxs, label) {
+  const lines = [`【3trees シフト希望 ${label}】`, ""];
+  const fmtDays = arr => arr.map(i => i + 1).join(", ") + "日";
   boot.staff.forEach(n => {
     if (!S.data[n]) { lines.push(`■ ${n}（未入力）`, ""); return; }
     const r = recOf(n);
+    const work = idxs.filter(i => dayKeys(r, i).length), ot = idxs.filter(i => r.data.OT[i] === "o"), ng = idxs.filter(i => dayNg(r, i));
     lines.push(`■ ${n} ${r.confirmed ? "✓確定 (" + (r.confirmedAt || "") + ")" : "（未確定）"}`);
-    lines.push(`  出勤可${cntWork(r)}日 / 残業可${cntOT(r)}日`);
-    KEYS.forEach(k => { const d = r.data[k].map((v, i) => v === "o" ? i + 1 : null).filter(Boolean); if (d.length) lines.push(`  ${k}：${d.join(", ")}日`); });
-    const ot = r.data.OT.map((v, i) => v === "o" ? i + 1 : null).filter(Boolean); if (ot.length) lines.push(`  残業可：${ot.join(", ")}日`);
-    const ng = []; for (let i = 0; i < S.days; i++) if (dayNg(r, i)) ng.push(i + 1); if (ng.length) lines.push(`  ×不可日：${ng.join(", ")}日`);
+    lines.push(`  出勤可${work.length}日 / 残業可${ot.length}日`);
+    KEYS.forEach(k => { const d = idxs.filter(i => r.data[k][i] === "o"); if (d.length) lines.push(`  ${k}：${fmtDays(d)}`); });
+    if (ot.length) lines.push(`  残業可：${fmtDays(ot)}`);
+    if (ng.length) lines.push(`  ×不可日：${fmtDays(ng)}`);
     lines.push("");
   });
-  openModal(`シフトまとめ（${m}月）`, lines.join("\n"));
+  return lines.join("\n");
+}
+function shiftSummaryByDate(idxs, label) {
+  const lines = [`【3trees シフト希望 ${label}】`, ""];
+  idxs.forEach(i => {
+    const ok = [], ng = [], none = [];
+    boot.staff.forEach(n => {
+      if (!S.data[n]) { none.push(n); return; }
+      const r = recOf(n), ks = dayKeys(r, i);
+      if (ks.length) ok.push(`${n}(${ks.join("")}${r.data.OT[i] === "o" ? "☀" : ""})`);
+      else if (dayNg(r, i)) ng.push(n); else none.push(n);
+    });
+    lines.push(`■${mdw(S.month, i)}`);
+    lines.push(`  出勤可：${ok.length ? ok.join("、") : "なし"}`);
+    if (ng.length) lines.push(`  不可：${ng.join("、")}`);
+    if (none.length) lines.push(`  未入力：${none.join("、")}`);
+    lines.push("");
+  });
+  lines.push("（A 19:00-3:00 / B 19:00-23:30 / C 20/21-1/2:00 / D 22:00-3:00 / ☀残業可）");
+  return lines.join("\n");
 }
 
 /* ================= 出退勤 ================= */
@@ -866,19 +980,28 @@ function dayText(date) {
   return [`【3TREES シフトのお知らせ】`, jpDate(date), ...list.map(m => `・${m.name}　${hmShort(m.start)}〜${hmShort(m.end)}`), "", "よろしくお願いします。"].join("\n");
 }
 function openMonthLine() {
-  const dates = Object.keys(Dd.decided).filter(d => Dd.decided[d].length).sort();
-  const [y, m] = Dd.month.split("_").map(Number);
-  if (!dates.length) return toast(`${m}月の決定シフトはまだありません`, "info");
-  const lines = [`【3TREES ${m}月のシフト】`, ""];
-  dates.forEach(d => {
-    const [, mm, dd] = d.split("-").map(Number);
-    lines.push(`■${mm}/${dd}（${WD[new Date(y, mm - 1, dd).getDay()]}）`);
-    dayList(d).sort((a, b) => sortMin(a.start) - sortMin(b.start)).forEach(x => lines.push(`${x.name}　${hmShort(x.start)}〜${hmShort(x.end)}`));
-    lines.push("");
+  const pre = Dd.date ? [Number(Dd.date.slice(8)) - 1] : [];
+  openPicker({
+    title: "決定シフトをLINE用にまとめる", month: Dd.month, days: Dd.days, preselect: pre,
+    info: i => { const n = dayList(decYmd(i)).length; return n ? n + "人" : ""; },
+    onDone: (idxs, all) => {
+      const [, m] = Dd.month.split("_").map(Number);
+      const label = pkRangeLabel(Dd.month, idxs, all);
+      const dates = idxs.filter(i => dayList(decYmd(i)).length);
+      if (!dates.length) return toast("選んだ日付には、決定したシフトがありません", "info");
+      const lines = [all ? `【3TREES ${m}月のシフト】` : `【3TREES シフトのお知らせ】`, ""];
+      dates.forEach(i => {
+        lines.push(`■${mdw(Dd.month, i)}`);
+        dayList(decYmd(i)).sort((a, b) => sortMin(a.start) - sortMin(b.start)).forEach(x => lines.push(`${x.name}　${hmShort(x.start)}〜${hmShort(x.end)}`));
+        lines.push("");
+      });
+      const undecided = idxs.length - dates.length;
+      lines.push("よろしくお願いします。");
+      openModal(`決定シフト（${label}）`, lines.join("\n"));
+      $("modal-text").readOnly = false;
+      if (undecided && !all) toast(`まだ決まっていない${undecided}日は入れていません`, "info");
+    },
   });
-  lines.push("よろしくお願いします。");
-  openModal(`${m}月の決定シフト（LINE用）`, lines.join("\n"));
-  $("modal-text").readOnly = false;
 }
 function updateDay(date, list) {
   Dd.decided[date] = list.sort((a, b) => sortMin(a.start) - sortMin(b.start));
