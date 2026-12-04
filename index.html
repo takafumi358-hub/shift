@@ -339,7 +339,7 @@ a{color:var(--brass)}
     <div class="section"><button class="btn-ghost" style="width:100%" onclick="openMonthLine()">日付を選んでLINE用にまとめる</button></div>
   </main>
 
-  <div class="foot">v20261204b</div>
+  <div class="foot">v20261204d</div>
 </div>
 
 <div id="toast" class="hidden" role="status"></div>
@@ -370,7 +370,7 @@ a{color:var(--brass)}
 <script>
 /* ===== 設定 ===== */
 // GASのURLをここに書くと、スタッフは接続画面を見ずにログインできる（空なら初回に入力）
-const GAS_URL_FIXED = "";
+const GAS_URL_FIXED = "https://script.google.com/macros/s/AKfycbxXmbakT0061OTEWzNCh00vhcfaWQaO5O2VAOGCCcC4EMXsjr6cU22n5YiJJJvfCFjF/exec";
 const LS_URL = "shift3trees_gasurl", LS_AUTH = "shift3trees_auth", LS_MODE = "shift3trees_mode";
 const SHIFTS = [
   { k: "A", time: "19:00-3:00" },
@@ -1156,7 +1156,7 @@ function openAttSummary() {
 const PRESET = { A: { start: "19:00", end: "03:00" }, B: { start: "19:00", end: "23:30" }, C: { start: "21:00", end: "05:00" }, D: { start: "23:00", end: "05:00" } };
 const Dd = { month: null, wishes: {}, decided: {}, days: 30, date: null, rowNames: [], dirty: new Set(), timer: null, saving: false, showOthers: false };
 function hmShort(t) { const [h, m] = String(t).split(":"); return Number(h) + ":" + m; }
-function sortMin(t) { const [h, m] = t.split(":").map(Number); return (h < 6 ? h + 24 : h) * 60 + m; }
+function sortMin(t) { const [h, m] = t.split(":").map(Number); return (h < (boot && boot.dayChangeHour || 8) ? h + 24 : h) * 60 + m; }
 function decYmd(i) { return Dd.month.replace("_", "-") + "-" + pad(i + 1); }
 function decWd(i) { const [y, m] = Dd.month.split("_").map(Number); return new Date(y, m - 1, i + 1).getDay(); }
 function wishOf(name, i) {
@@ -1341,6 +1341,7 @@ function copyModal() {
 /* ===== 起動 ===== */
 (async function () {
   GAS_URL = GAS_URL_FIXED || lsGet(LS_URL) || "";
+  if (GAS_URL_FIXED && lsGet(LS_URL) !== GAS_URL_FIXED) lsSet(LS_URL, GAS_URL_FIXED); // 古い接続先を置き換える
   if (!GAS_URL) { show("v-setup"); return; }
   try { auth = JSON.parse(lsGet(LS_AUTH) || "null"); } catch (e) { auth = null; }
   if (!auth) { openLogin(); return; }
