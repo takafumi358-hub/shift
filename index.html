@@ -339,7 +339,7 @@ a{color:var(--brass)}
     <div class="section"><button class="btn-ghost" style="width:100%" onclick="openMonthLine()">日付を選んでLINE用にまとめる</button></div>
   </main>
 
-  <div class="foot">v20261204</div>
+  <div class="foot">v20261204b</div>
 </div>
 
 <div id="toast" class="hidden" role="status"></div>
@@ -414,6 +414,8 @@ async function api(action, params = {}) {
   try { j = await res.json(); } catch (e) { throw new Error("サーバーの応答を読めませんでした（HTTP " + res.status + "）。"); }
   if (!j.ok) {
     if (j.code === "AUTH_FAILED" && action !== "login") { logout(true); }
+    // 画面だけ新しく、GAS（ウェブアプリ）が古いバージョンのままのとき
+    if (j.error === "不明な操作です。") j.error = "サーバー（GAS）が古いバージョンのままです。管理者に「デプロイを管理 → 編集 → 新バージョン」でのデプロイを依頼してください。（操作：" + action + "）";
     const err = new Error(j.error || "エラーが起きました。"); err.code = j.code; throw err;
   }
   return j.data;
