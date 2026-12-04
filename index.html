@@ -90,6 +90,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .day.p-X{background:repeating-linear-gradient(135deg,rgba(208,106,88,.28) 0 6px,rgba(208,106,88,.12) 6px 12px);border-color:var(--X)}
 .day.p-A .n,.day.p-B .n,.day.p-C .n,.day.p-D .n{color:inherit}
 .day .ot{position:absolute;top:3px;right:4px;font-size:10px;line-height:1}
+.day .ot.no{font-size:8px;font-weight:800;color:var(--ng);top:4px;right:3px}
+.day.p-A .ot.no,.day.p-B .ot.no,.day.p-C .ot.no,.day.p-D .ot.no{color:#7a1f12}
 .blank{aspect-ratio:1/1.08}
 .hint{font-size:13px;color:var(--mu);margin-top:10px}
 #palette{position:sticky;bottom:0;z-index:30;margin:14px -14px 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));
@@ -100,7 +102,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .brush .bt{display:block;font-size:10px;color:var(--mu);white-space:nowrap}
 .brush[aria-pressed="true"]{border-color:var(--tx)}
 .brush.b-A .bk{color:var(--A)}.brush.b-B .bk{color:var(--B)}.brush.b-C .bk{color:var(--C)}.brush.b-D .bk{color:var(--D)}
-.brush.b-X .bk{color:var(--X)}.brush.b-OT .bk{color:#f0c065}
+.brush.b-X .bk{color:var(--X)}.brush.b-OT .bk{color:#f0c065}.brush.b-OTX .bk{color:var(--ng);font-size:14px}
 .status-list{display:flex;flex-direction:column}
 .status-row{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;border-bottom:1px solid var(--bd);gap:8px;font-size:14px;text-align:left;width:100%}
 .status-row:last-child{border-bottom:none}
@@ -119,7 +121,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .form input[type=time],.form input[type=date],.form select{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:11px;font-size:17px}
 .form textarea{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:10px;font-size:15px;min-height:70px;resize:vertical}
 .geo{border-radius:10px;padding:11px 12px;font-size:14px;background:var(--s2);border:1px solid var(--bd)}
-.geo.out{border-color:var(--ng);color:var(--ng)}
+.geo.in{border-color:var(--ok);color:var(--ok)}.geo.out{border-color:var(--ng);color:var(--ng)}
 .done{font-size:14px;line-height:1.8}
 .done b{font-size:16px}
 .rec-list{display:flex;flex-direction:column}
@@ -137,6 +139,24 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .modal-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .modal-btns button{padding:12px;border-radius:10px;font-weight:700;border:1px solid var(--bd)}
 .modal-btns .cp{background:var(--brass);border-color:var(--brass);color:#1b1408}
+/* 打刻・申請 */
+.clock{font-family:var(--mincho);font-weight:800;font-size:44px;line-height:1.1;letter-spacing:.02em;text-align:center;margin:4px 0 2px}
+.clock-sub{text-align:center;font-size:13px;color:var(--mu)}
+.btn-punch{width:100%;background:var(--brass);color:#1b1408;border-radius:14px;padding:16px;font-size:18px;font-weight:800}
+.btn-punch:disabled{opacity:.45}
+.badge-n{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:var(--ng);color:#fff;font-size:11px;font-weight:800;margin-left:6px;padding:0 5px;text-align:center}
+.fix-item{border-top:1px solid var(--bd);padding:12px 0}
+.fix-item:first-child{border-top:none;padding-top:2px}
+.fix-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.fix-cmp{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14px;margin:6px 0}
+.fix-cmp .l{color:var(--mu);font-size:12px;align-self:center}
+.fix-cmp .new{color:var(--brass);font-weight:700}
+.fix-actions{display:flex;gap:8px;margin-top:8px}
+.fix-actions input{flex:1;min-width:0;background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:8px;font-size:14px}
+.btn-ok{background:var(--ok);color:#10231c;border-radius:8px;padding:8px 14px;font-weight:800}
+.btn-ng{border:1px solid var(--ng);color:var(--ng);border-radius:8px;padding:8px 12px;font-weight:700}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px;align-items:center}
+.kv input{background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:8px;font-size:16px;width:100%}
 /* 閲覧のみ・修正モード */
 .edit-toggle{border:1px solid var(--bd);border-radius:20px;padding:6px 14px;font-size:13px;font-weight:700;color:var(--mu);background:var(--s1)}
 .edit-toggle[aria-pressed="true"]{background:var(--ng);border-color:var(--ng);color:#fff}
@@ -173,6 +193,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .times{display:flex;align-items:center;gap:6px}
 .times input{flex:1;min-width:0;background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:7px;font-size:16px}
 #dec-text{width:100%;min-height:150px;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:10px;font-size:14px;line-height:1.7;resize:vertical}
+a{color:var(--brass)}
 .foot{text-align:center;font-size:11px;color:var(--bd);padding:24px 0 30px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -272,12 +293,24 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <button data-tab="in" onclick="setAttTab('in')">出勤</button>
         <button data-tab="out" onclick="setAttTab('out')">退勤</button>
         <button data-tab="absent" onclick="setAttTab('absent')">欠勤</button>
+        <button data-tab="fix" onclick="setAttTab('fix')">修正申請<span id="fix-badge" class="badge-n hidden"></span></button>
       </div>
       <div id="att-form" class="panel" style="margin-top:10px"></div>
     </div>
+    <!-- 管理者：承認待ちの申請 -->
+    <div id="adm-fix" class="section hidden">
+      <div class="row" style="margin-bottom:6px">
+        <h2 class="h2" style="margin:0">打刻修正の申請</h2>
+        <div class="seg" id="adm-fix-seg">
+          <button data-s="pending" aria-pressed="true" onclick="setFixFilter('pending')">承認待ち</button>
+          <button data-s="all" aria-pressed="false" onclick="setFixFilter('all')">すべて</button>
+        </div>
+      </div>
+      <div class="panel"><div id="adm-fix-list"></div></div>
+    </div>
     <div class="section">
       <div class="row" style="margin-bottom:6px">
-        <h2 class="h2" style="margin:0">記録</h2>
+        <h2 class="h2" style="margin:0" id="rec-title">記録</h2>
         <div id="rec-month-seg" class="seg"></div>
       </div>
       <div id="rec-admin" class="hidden" style="margin-bottom:10px">
@@ -285,6 +318,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       </div>
       <div class="panel"><div id="rec-totals" class="muted" style="margin-bottom:6px"></div><div id="rec-list" class="rec-list"></div></div>
       <button id="rec-copy" class="btn-ghost hidden" style="margin-top:10px;width:100%" onclick="openAttSummary()">勤怠まとめをコピー</button>
+    </div>
+    <!-- 管理者：店の位置 -->
+    <div id="adm-store" class="section hidden">
+      <h2 class="h2">店の位置と打刻できる範囲</h2>
+      <div class="panel" id="adm-store-body"></div>
     </div>
   </main>
   <!-- シフト決定（管理者） -->
@@ -301,7 +339,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <div class="section"><button class="btn-ghost" style="width:100%" onclick="openMonthLine()">日付を選んでLINE用にまとめる</button></div>
   </main>
 
-  <div class="foot">v20261201</div>
+  <div class="foot">v20261204</div>
 </div>
 
 <div id="toast" class="hidden" role="status"></div>
@@ -337,8 +375,8 @@ const LS_URL = "shift3trees_gasurl", LS_AUTH = "shift3trees_auth", LS_MODE = "sh
 const SHIFTS = [
   { k: "A", time: "19:00-3:00" },
   { k: "B", time: "19:00-23:30" },
-  { k: "C", time: "20/21-1/2:00" },
-  { k: "D", time: "22:00-3:00" },
+  { k: "C", time: "21/22-5:00" },
+  { k: "D", time: "23/24-5:00" },
 ];
 const KEYS = ["A", "B", "C", "D"];
 const WD = ["日", "月", "火", "水", "木", "金", "土"];
@@ -346,7 +384,7 @@ const WD = ["日", "月", "火", "水", "木", "金", "土"];
 /* ===== 状態 ===== */
 let GAS_URL = "", auth = null, boot = null, mode = "shift";
 const S = { month: null, data: {}, days: 30, lockedDays: 0, editable: true, viewName: null, brush: "A", dirty: new Set(), timer: null, saving: false, editMode: false };
-const A = { tab: "in", today: null, recYm: null };
+const A = { tab: "in", today: null, recYm: null, fixDate: null, keepTab: false, clockTimer: null };
 
 /* ===== 共通 ===== */
 const $ = id => document.getElementById(id);
@@ -436,6 +474,7 @@ function startApp() {
   A.recYm = boot.today.slice(0, 7);
   const admin = boot.me.role === "admin";
   document.querySelector('[data-mode="decide"]').classList.toggle("hidden", !admin);
+  document.querySelector('[data-mode="att"]').innerHTML = admin ? `勤怠管理${boot.pendingFixes ? `<span class="badge-n">${boot.pendingFixes}</span>` : ""}` : "出退勤";
   document.querySelector(".modes").classList.toggle("three", admin);
   Dd.month = boot.months[1]; Dd.date = null;
   const last = lsGet(LS_MODE);
@@ -503,13 +542,13 @@ function renderMonthSeg() {
 }
 function renderBrushes() {
   const items = SHIFTS.map(s => ({ k: s.k, label: s.k, t: s.time }))
-    .concat([{ k: "X", label: "×", t: "出勤できない" }, { k: "OT", label: "☀", t: "残業可" }, { k: "CLR", label: "消す", t: "入力を消す" }]);
+    .concat([{ k: "X", label: "×", t: "出勤できない" }, { k: "OT", label: "☀", t: "残業可" }, { k: "OTX", label: "残✕", t: "残業不可" }, { k: "CLR", label: "消す", t: "入力を消す" }]);
   $("brushes").innerHTML = items.map(b => `<button class="brush b-${b.k}" aria-pressed="${S.brush === b.k}" onclick="setBrush('${b.k}')"><span class="bk">${b.label}</span><span class="bt">${b.t}</span></button>`).join("");
 }
 function setBrush(k) { S.brush = k; renderBrushes(); renderHint(); }
 function renderHint() {
   const b = S.brush;
-  const what = KEYS.includes(b) ? `シフト${b}（${SHIFTS.find(s => s.k === b).time}）` : b === "X" ? "出勤できない日" : b === "OT" ? "残業できる日" : "入力を消したい日";
+  const what = KEYS.includes(b) ? `シフト${b}（${SHIFTS.find(s => s.k === b).time}）` : b === "X" ? "出勤できない日" : b === "OT" ? "残業できる日" : b === "OTX" ? "残業できない日" : "入力を消したい日";
   const other = S.viewName !== boot.me.name;
   $("cal-hint").textContent = !S.editable ? "この月は閲覧のみです。"
     : other && !canChange() ? (boot.me.role === "admin" ? "閲覧のみです。変更するときは右上の「修正モード」を押してください。" : "ほかの人のシフトは見るだけで、変更はできません。")
@@ -542,11 +581,11 @@ function renderShift() {
   renderHint(); renderStatus();
 }
 function dayCell(r, i, todayIdx, edit) {
-  const wd = dayInfo(i), ks = dayKeys(r, i), ng = dayNg(r, i), ot = r.data.OT[i] === "o";
+  const wd = dayInfo(i), ks = dayKeys(r, i), ng = dayNg(r, i), ot = r.data.OT[i] === "o", otNo = r.data.OT[i] === "x";
   const cls = ["day", wd === 0 ? "sun" : wd === 6 ? "sat" : "", i === todayIdx ? "today" : "", i < S.lockedDays ? "past" : "", ks.length ? "p-" + ks[0] : ng ? "p-X" : ""].join(" ");
   const off = !edit || i < S.lockedDays;
-  const label = `${i + 1}日 ${ks.length ? "シフト" + ks.join("・") : ng ? "出勤できない" : "未入力"}${ot ? " 残業可" : ""}`;
-  return `<button class="${cls}" id="d${i}" ${off ? "disabled" : ""} onclick="paintDay(${i})" aria-label="${label}"><span class="n">${i + 1}</span><span class="k">${ks.join("") || (ng ? "×" : "")}</span>${ot ? '<span class="ot" aria-hidden="true">☀</span>' : ""}</button>`;
+  const label = `${i + 1}日 ${ks.length ? "シフト" + ks.join("・") : ng ? "出勤できない" : "未入力"}${ot ? " 残業可" : otNo ? " 残業不可" : ""}`;
+  return `<button class="${cls}" id="d${i}" ${off ? "disabled" : ""} onclick="paintDay(${i})" aria-label="${label}"><span class="n">${i + 1}</span><span class="k">${ks.join("") || (ng ? "×" : "")}</span>${ot ? '<span class="ot" aria-hidden="true">☀</span>' : otNo ? '<span class="ot no" aria-hidden="true">残✕</span>' : ""}</button>`;
 }
 /** 1日分にブラシを当てる。toggle=true なら同じ状態のとき消す */
 function applyBrush(r, i, b, mode) {
@@ -559,14 +598,16 @@ function applyBrush(r, i, b, mode) {
     const isNg = KEYS.every(k => d[k][i] === "x");
     if (mode === "clear" || (mode === "toggle" && isNg)) KEYS.forEach(k => d[k][i] = null);
     else KEYS.forEach(k => d[k][i] = "x");
-  } else if (b === "OT") {
-    d.OT[i] = mode === "clear" || (mode === "toggle" && d.OT[i] === "o") ? null : "o";
+  } else if (b === "OT" || b === "OTX") {
+    const v = b === "OT" ? "o" : "x";
+    d.OT[i] = mode === "clear" || (mode === "toggle" && d.OT[i] === v) ? null : v;
   } else { KEYS.concat("OT").forEach(k => d[k][i] = null); }
 }
 function hasBrush(r, i, b) {
   if (KEYS.includes(b)) return dayKeys(r, i).join() === b;
   if (b === "X") return KEYS.every(k => r.data[k][i] === "x");
   if (b === "OT") return r.data.OT[i] === "o";
+  if (b === "OTX") return r.data.OT[i] === "x";
   return !KEYS.concat("OT").some(k => r.data[k][i]);
 }
 function paintDay(i) {
@@ -727,11 +768,12 @@ function shiftSummaryByPerson(idxs, label) {
   boot.staff.forEach(n => {
     if (!S.data[n]) { lines.push(`■ ${n}（未入力）`, ""); return; }
     const r = recOf(n);
-    const work = idxs.filter(i => dayKeys(r, i).length), ot = idxs.filter(i => r.data.OT[i] === "o"), ng = idxs.filter(i => dayNg(r, i));
+    const work = idxs.filter(i => dayKeys(r, i).length), ot = idxs.filter(i => r.data.OT[i] === "o"), otNo = idxs.filter(i => r.data.OT[i] === "x"), ng = idxs.filter(i => dayNg(r, i));
     lines.push(`■ ${n} ${r.confirmed ? "✓確定 (" + (r.confirmedAt || "") + ")" : "（未確定）"}`);
     lines.push(`  出勤可${work.length}日 / 残業可${ot.length}日`);
     KEYS.forEach(k => { const d = idxs.filter(i => r.data[k][i] === "o"); if (d.length) lines.push(`  ${k}：${fmtDays(d)}`); });
     if (ot.length) lines.push(`  残業可：${fmtDays(ot)}`);
+    if (otNo.length) lines.push(`  残業不可：${fmtDays(otNo)}`);
     if (ng.length) lines.push(`  ×不可日：${fmtDays(ng)}`);
     lines.push("");
   });
@@ -744,7 +786,7 @@ function shiftSummaryByDate(idxs, label) {
     boot.staff.forEach(n => {
       if (!S.data[n]) { none.push(n); return; }
       const r = recOf(n), ks = dayKeys(r, i);
-      if (ks.length) ok.push(`${n}(${ks.join("")}${r.data.OT[i] === "o" ? "☀" : ""})`);
+      if (ks.length) ok.push(`${n}(${ks.join("")}${r.data.OT[i] === "o" ? "☀" : r.data.OT[i] === "x" ? "・残業不可" : ""})`);
       else if (dayNg(r, i)) ng.push(n); else none.push(n);
     });
     lines.push(`■${mdw(S.month, i)}`);
@@ -753,7 +795,7 @@ function shiftSummaryByDate(idxs, label) {
     if (none.length) lines.push(`  未入力：${none.join("、")}`);
     lines.push("");
   });
-  lines.push("（A 19:00-3:00 / B 19:00-23:30 / C 20/21-1/2:00 / D 22:00-3:00 / ☀残業可）");
+  lines.push("（A 19:00-3:00 / B 19:00-23:30 / C 21/22-5:00 / D 23/24-5:00 / ☀残業可 / 残✕残業不可）");
   return lines.join("\n");
 }
 
@@ -766,7 +808,10 @@ function spanMin(s, e) { const t = x => { const [h, m] = x.split(":").map(Number
 async function loadAtt() {
   const admin = boot.me.role === "admin";
   $("att-me").classList.toggle("hidden", admin); $("att-forms").classList.toggle("hidden", admin);
-  if (admin) { A.today = { today: boot.today }; renderRecMonthSeg(); loadRecords(); return; } // 管理者は記録の確認だけ
+  $("adm-fix").classList.toggle("hidden", !admin); $("adm-store").classList.toggle("hidden", !admin);
+  $("rec-title").textContent = admin ? "出勤実績" : "記録";
+  clearInterval(A.clockTimer);
+  if (admin) { A.today = { today: boot.today }; renderRecMonthSeg(); loadRecords(); loadAdminFixes(); loadStore(); return; }
   $("att-form").innerHTML = '<p class="muted">読み込み中…</p>';
   try { A.today = await api("attToday"); } catch (e) { $("att-form").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   const t = A.today, r = t.record;
@@ -776,55 +821,81 @@ async function loadAtt() {
   $("att-plan").innerHTML = t.decided
     ? `今日のシフト：<b>${hmShort(t.decided.start)}〜${hmShort(t.decided.end)}</b>`
     : t.planned.keys.length
-    ? "シフト希望：" + t.planned.keys.map(k => `<span class="key" style="background:var(--${k})">${k}</span>${SHIFTS.find(s => s.k === k).time}`).join("　") + (t.planned.ot ? "　☀残業可" : "")
+    ? "シフト希望：" + t.planned.keys.map(k => `<span class="key" style="background:var(--${k})">${k}</span>${SHIFTS.find(s => s.k === k).time}`).join("　") + (t.planned.ot ? "　☀残業可" : t.planned.otNo ? "　残業不可" : "")
     : '<span class="muted">今日のシフトはまだ決まっていません</span>';
   $("att-open").classList.toggle("hidden", !t.openPrev);
-  if (t.openPrev) $("att-open").innerHTML = `${jpDate(t.openPrev.date)}（${esc(t.openPrev.start)} 出勤）の退勤がまだです。<br><button class="link-btn" style="color:var(--brass);padding:4px 0" onclick="setAttTab('out')">退勤を送信する</button>`;
-  // 状況に合わせて開くタブを選ぶ
-  A.tab = t.openPrev || (r && r.status === "勤務中") ? "out" : "in";
+  if (t.openPrev) $("att-open").innerHTML = `${jpDate(t.openPrev.date)}（${esc(t.openPrev.start)} 出勤）の退勤が打刻されていません。<br><button class="link-btn" style="color:var(--brass);padding:4px 0" onclick="openFix('${t.openPrev.date}')">修正申請で退勤時刻を申請する</button>`;
+  $("fix-badge").classList.toggle("hidden", !t.pendingFixes); $("fix-badge").textContent = t.pendingFixes || "";
+  if (!A.keepTab) A.tab = r && r.status === "勤務中" ? "out" : "in";
+  A.keepTab = false;
   renderAttTab();
+  A.clockTimer = setInterval(() => { const c = $("clock"); if (c) c.textContent = nowHM(); }, 5000);
   renderRecMonthSeg(); loadRecords();
 }
 function setAttTab(tab) { A.tab = tab; renderAttTab(); }
+function openFix(date) { A.fixDate = date; setAttTab("fix"); $("att-forms").scrollIntoView({ behavior: "smooth" }); }
+
+const ON_DUTY = r => r && (r.inKind === "出勤" || r.inKind === "遅刻");
+const fixLink = date => `<button class="link-btn" style="padding:4px 0" onclick="openFix('${date}')">時刻が違うときは「修正申請」から申請する</button>`;
+function clockBlock(label) {
+  return `<div class="clock" id="clock">${nowHM()}</div><div class="clock-sub">${label}は、押した時刻で記録されます</div>`;
+}
+function geoBlock() {
+  const st = A.today.store;
+  if (!st.ready) return '<div class="geo out">店の位置がまだ設定されていないため、打刻できません。管理者に連絡してください。</div>';
+  return `<div id="geo-res" class="geo">店の中（${st.radius}m以内）で打刻してください。押すと現在地を確認します。</div>`;
+}
 
 function renderAttTab() {
   document.querySelectorAll("#att-seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === A.tab));
   const t = A.today, r = t.record, f = $("att-form");
   if (A.tab === "in") {
-    const done = r && (r.inKind === "出勤" || r.inKind === "遅刻");
-    f.innerHTML = `${done ? `<p class="done">送信済み：<b>${esc(r.inKind)} ${esc(r.start)}</b><br><span class="muted">送り直すと修正になります。</span></p>` : ""}
-      ${r && r.status === "欠勤" ? `<p class="done">今日は欠勤で登録されています。出勤を送ると上書きします。</p>` : ""}
+    if (ON_DUTY(r)) {
+      f.innerHTML = `<p class="done">打刻済み：<b>${esc(r.inKind)} ${esc(r.start)}</b>${r.inLoc ? `<br><span class="muted">${esc(r.inLoc)}</span>` : ""}</p>${fixLink(t.today)}`;
+      return;
+    }
+    const late = t.decided && sortMin(nowHM()) > sortMin(t.decided.start);
+    f.innerHTML = `${r && r.status === "欠勤" ? `<p class="done">今日は欠勤で登録されています。出勤を打刻すると出勤に変わります。</p>` : ""}
+      ${clockBlock("出勤時刻")}
       <div class="form">
         <div><label>区分</label><div class="seg" id="in-kind">
-          <button aria-pressed="${!done || r.inKind === "出勤"}" data-v="出勤" onclick="pickKind('in-kind',this)">出勤</button>
-          <button aria-pressed="${done && r.inKind === "遅刻"}" data-v="遅刻" onclick="pickKind('in-kind',this)">遅刻</button></div></div>
-        <div><label for="in-time">出勤時刻</label><input type="time" id="in-time" value="${done ? esc(r.start) : nowHM()}"></div>
-        <div id="in-note-wrap" class="${done && r.inKind === "遅刻" ? "" : "hidden"}"><label for="in-note">遅刻の理由</label><textarea id="in-note" maxlength="200">${done ? esc(r.inNote) : ""}</textarea></div>
-        <button class="btn-main" id="in-send" onclick="sendIn()">${done ? "出勤を修正" : "出勤を送信"}</button>
+          <button aria-pressed="${!late}" data-v="出勤" onclick="pickKind('in-kind',this)">出勤</button>
+          <button aria-pressed="${!!late}" data-v="遅刻" onclick="pickKind('in-kind',this)">遅刻</button></div></div>
+        <div id="in-note-wrap" class="${late ? "" : "hidden"}"><label for="in-note">遅刻の理由</label><textarea id="in-note" maxlength="200"></textarea></div>
+        ${geoBlock()}
+        <button class="btn-punch" id="punch" onclick="punch('in')" ${t.store.ready ? "" : "disabled"}>出勤を打刻</button>
       </div>`;
   } else if (A.tab === "out") {
-    const target = t.openPrev || (r && (r.inKind === "出勤" || r.inKind === "遅刻") ? r : null);
-    if (!target) { f.innerHTML = '<p class="muted">出勤を送信すると、退勤を入力できます。</p>'; return; }
-    const done = !!target.outKind;
-    f.innerHTML = `<p class="done">${jpDate(target.date)}　<b>${esc(target.start)}</b> 出勤${done ? `<br>送信済み：<b>${esc(target.outKind)} ${esc(target.end)}</b>（実働${hm(target.workMin)}）<br><span class="muted">送り直すと修正になります。</span>` : ""}</p>
+    if (!ON_DUTY(r)) {
+      f.innerHTML = `<p class="muted">今日の出勤を打刻すると、退勤を打刻できます。</p>${t.openPrev ? `<p class="done">前の日の退勤を打刻し忘れたときは、修正申請で退勤時刻を申請してください。</p><button class="link-btn" onclick="openFix('${t.openPrev.date}')">修正申請へ</button>` : ""}`;
+      return;
+    }
+    if (r.outKind) {
+      f.innerHTML = `<p class="done">${jpDate(r.date)}　${esc(r.start)} 出勤<br>打刻済み：<b>${esc(r.outKind)} ${esc(r.end)}</b>（休憩${esc(r.breakMin)}分・実働${hm(r.workMin)}）${r.outLoc ? `<br><span class="muted">${esc(r.outLoc)}</span>` : ""}</p>${fixLink(r.date)}`;
+      return;
+    }
+    f.innerHTML = `<p class="done">${jpDate(r.date)}　<b>${esc(r.start)}</b> 出勤</p>
+      ${clockBlock("退勤時刻")}
       <div class="form">
         <div><label>区分</label><div class="seg" id="out-kind">
-          <button aria-pressed="${!done || target.outKind === "退勤"}" data-v="退勤" onclick="pickKind('out-kind',this)">退勤</button>
-          <button aria-pressed="${done && target.outKind === "早退"}" data-v="早退" onclick="pickKind('out-kind',this)">早退</button></div></div>
-        <div><label for="out-time">退勤時刻</label><input type="time" id="out-time" value="${done ? esc(target.end) : nowHM()}" oninput="workPreview()"></div>
-        <div><label for="out-break">休憩</label><select id="out-break" onchange="workPreview()">${[0, 15, 30, 45, 60, 75, 90, 120, 150, 180].map(v => `<option value="${v}" ${Number(done ? target.breakMin : 0) === v ? "selected" : ""}>${v ? v + "分" : "なし"}</option>`).join("")}</select></div>
-        <div id="out-note-wrap" class="${done && target.outKind === "早退" ? "" : "hidden"}"><label for="out-note">早退の理由</label><textarea id="out-note" maxlength="200">${done ? esc(target.outNote) : ""}</textarea></div>
+          <button aria-pressed="true" data-v="退勤" onclick="pickKind('out-kind',this)">退勤</button>
+          <button aria-pressed="false" data-v="早退" onclick="pickKind('out-kind',this)">早退</button></div></div>
+        <div><label for="out-break">休憩</label><select id="out-break" onchange="workPreview()">${[0, 15, 30, 45, 60, 75, 90, 120, 150, 180].map(v => `<option value="${v}">${v ? v + "分" : "なし"}</option>`).join("")}</select></div>
+        <div id="out-note-wrap" class="hidden"><label for="out-note">早退の理由</label><textarea id="out-note" maxlength="200"></textarea></div>
         <div class="geo" id="work-prev"></div>
-        <button class="btn-main" onclick="sendOut('${target.date}')">${done ? "退勤を修正" : "退勤を送信"}</button>
+        ${geoBlock()}
+        <button class="btn-punch" id="punch" onclick="punch('out')" ${t.store.ready ? "" : "disabled"}>退勤を打刻</button>
       </div>`;
-    f.dataset.start = target.start; workPreview();
-  } else {
+    f.dataset.start = r.start; workPreview();
+  } else if (A.tab === "absent") {
     f.innerHTML = `<div class="form">
         <div><label for="ab-date">欠勤する日</label><input type="date" id="ab-date" min="${t.today}" max="${t.absentUntil}" value="${t.today}"></div>
         <div><label for="ab-note">理由</label><textarea id="ab-note" maxlength="200"></textarea></div>
         <button class="btn-main" onclick="sendAbsent()">欠勤を登録</button>
       </div>
       ${t.upcomingAbsences.length ? `<p class="muted" style="margin-top:14px">登録済みの欠勤</p>${t.upcomingAbsences.map(a => `<p class="done">${jpDate(a.date)}　${esc(a.note)}</p>`).join("")}` : ""}`;
+  } else {
+    renderFixForm();
   }
 }
 function pickKind(id, btn) {
@@ -834,38 +905,205 @@ function pickKind(id, btn) {
 }
 const kindOf = id => $(id).querySelector('[aria-pressed="true"]').dataset.v;
 function workPreview() {
-  const s = $("att-form").dataset.start, e = $("out-time").value, b = Number($("out-break").value);
-  if (!e) return;
+  const s = $("att-form").dataset.start, e = nowHM(), b = Number($("out-break").value);
   const span = spanMin(s, e), w = span - b;
-  $("work-prev").textContent = w > 0 ? `実働 ${hm(w)}${e < s ? "（翌日 " + e + " まで）" : ""}` : "休憩が勤務時間より長くなっています";
-  $("work-prev").className = "geo " + (w > 0 ? "" : "out");
+  $("work-prev").classList.toggle("hidden", span === 0);
+  $("work-prev").textContent = w > 0 ? `今打刻すると 実働 ${hm(w)}` : "休憩が勤務時間より長くなっています";
+  $("work-prev").className = "geo " + (w > 0 ? "" : "out") + (span === 0 ? " hidden" : "");
 }
 
+/**
+ * 現在地を取る。数秒間測り続けて、誤差がいちばん小さい値を使う
+ * （5mの範囲で判定するため、最初の大まかな値ではなく精度の上がった値を待つ）
+ *   goodAcc 以下の値が取れた時点で終了、maxMs で打ち切り
+ */
+function getGeo(maxMs = 8000, goodAcc = 10) {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error("この端末では現在地を取得できません。"));
+    let best = null, done = false, id = null;
+    const finish = () => {
+      if (done) return; done = true;
+      if (id !== null) navigator.geolocation.clearWatch(id);
+      clearTimeout(timer);
+      best ? resolve(best) : reject(new Error("現在地を取得できませんでした。電波の良い場所で、もう一度お試しください。"));
+    };
+    const timer = setTimeout(finish, maxMs);
+    id = navigator.geolocation.watchPosition(p => {
+      const g = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, ts: Date.now() };
+      if (!best || g.accuracy < best.accuracy) best = g;
+      if (g.accuracy <= goodAcc) finish();
+    }, err => {
+      if (err.code === 1) { done = true; clearTimeout(timer); navigator.geolocation.clearWatch(id); reject(new Error("位置情報の利用が許可されていません。ブラウザの設定で、このページの位置情報を「許可」にしてください。")); }
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: maxMs });
+  });
+}
+async function punch(which) {
+  const btn = $("punch"), res = $("geo-res");
+  const kind = kindOf(which === "in" ? "in-kind" : "out-kind");
+  const note = (which === "in" ? $("in-note") : $("out-note")).value.trim();
+  if ((kind === "遅刻" || kind === "早退") && !note) return toast(`${kind}の理由を入力してください`, "err");
+  btn.disabled = true; res.className = "geo"; res.textContent = "現在地を確認しています…";
+  try {
+    const geo = await getGeo();
+    const c = await api("checkLocation", { geo });
+    res.className = "geo " + (c.inRange ? "in" : "out");
+    res.textContent = c.inRange ? `店から約${Math.round(c.distance)}m（誤差${c.accuracy}m）。打刻しています…` : c.reason;
+    if (!c.inRange) { btn.disabled = false; btn.textContent = "もう一度打刻する"; return; }
+    const entry = which === "in" ? { kind, note, geo } : { kind, note, geo, breakMin: Number($("out-break").value) };
+    const r = await api(which === "in" ? "checkIn" : "checkOut", { entry });
+    toast(`${kind}（${which === "in" ? r.record.start : r.record.end}）を打刻しました`);
+    await loadAtt();
+  } catch (e) {
+    res.className = "geo out"; res.textContent = e.message; btn.disabled = false; toast(e.message, "err");
+  }
+}
 async function send(action, entry, btn, okMsg) {
   btn.disabled = true;
-  try {
-    const res = await api(action, { entry });
-    toast(okMsg + (res.edited ? "（修正）" : ""));
-    await loadAtt();
-  } catch (e) { toast(e.message, "err"); btn.disabled = false; }
-}
-function sendIn() {
-  const kind = kindOf("in-kind"), note = $("in-note").value.trim(), start = $("in-time").value;
-  if (!start) return toast("出勤時刻を入力してください", "err");
-  if (kind === "遅刻" && !note) return toast("遅刻の理由を入力してください", "err");
-  send("checkIn", { kind, start, note }, $("in-send"), `${kind}（${start}）を送信しました`);
-}
-function sendOut(date) {
-  const kind = kindOf("out-kind"), note = $("out-note").value.trim(), end = $("out-time").value;
-  if (!end) return toast("退勤時刻を入力してください", "err");
-  if (kind === "早退" && !note) return toast("早退の理由を入力してください", "err");
-  send("checkOut", { date, kind, end, breakMin: Number($("out-break").value), note }, event.target, `${kind}（${end}）を送信しました`);
+  try { await api(action, { entry }); toast(okMsg); await loadAtt(); }
+  catch (e) { toast(e.message, "err"); btn.disabled = false; }
 }
 function sendAbsent() {
   const date = $("ab-date").value, note = $("ab-note").value.trim();
   if (!date) return toast("日付を選んでください", "err");
   if (!note) return toast("欠勤の理由を入力してください", "err");
   send("absent", { date, note }, event.target, `${jpDate(date)}を欠勤で登録しました`);
+}
+
+/* ---- 修正申請（スタッフ） ---- */
+const BREAKS = [0, 15, 30, 45, 60, 75, 90, 120, 150, 180];
+function renderFixForm() {
+  const t = A.today, date = A.fixDate || (t.openPrev ? t.openPrev.date : t.today);
+  $("att-form").innerHTML = `<p class="muted" style="margin-bottom:6px">打刻を忘れた日や、時刻が違う日を申請します。管理者が承認すると記録に反映されます。</p>
+    <div class="form">
+      <div><label for="fx-date">日付</label><input type="date" id="fx-date" min="${t.fixFrom}" max="${t.today}" value="${date}" onchange="A.fixDate=this.value;loadFixDay()"></div>
+      <div id="fx-now" class="geo">読み込み中…</div>
+      <div class="times" style="gap:10px">
+        <div style="flex:1"><label for="fx-start">出勤時刻</label><input type="time" id="fx-start"></div>
+        <div style="flex:1"><label for="fx-end">退勤時刻</label><input type="time" id="fx-end"></div>
+      </div>
+      <div><label for="fx-break">休憩</label><select id="fx-break"><option value="">変えない</option>${BREAKS.map(v => `<option value="${v}">${v ? v + "分" : "なし"}</option>`).join("")}</select></div>
+      <div><label for="fx-note">理由</label><textarea id="fx-note" maxlength="200" placeholder="例：退勤の打刻を忘れました。23:30に帰りました"></textarea></div>
+      <p class="muted" style="font-size:12px">変えない時刻は空欄のままで構いません。</p>
+      <button class="btn-main" id="fx-send" onclick="sendFix()">申請する</button>
+    </div>
+    <h3 class="dec-sub" style="margin-top:20px">申請の状況</h3><div id="fx-list"><p class="muted">読み込み中…</p></div>`;
+  loadFixDay(); loadMyFixes();
+}
+async function loadFixDay() {
+  const date = $("fx-date").value, box = $("fx-now");
+  if (!date) return;
+  box.className = "geo"; box.textContent = "読み込み中…";
+  try {
+    const d = await api("getDay", { date });
+    const r = d.record, on = ON_DUTY(r);
+    box.innerHTML = `今の記録：${on ? `出勤 <b>${esc(r.start)}</b>　退勤 <b>${r.end ? esc(r.end) : "なし"}</b>　休憩 ${r.breakMin === "" ? 0 : esc(r.breakMin)}分` : r && r.status === "欠勤" ? "欠勤" : "打刻なし"}`
+      + (d.pending ? `<br><span style="color:var(--brass)">この日の申請は承認待ちです（${esc(d.pending.kind)}）</span>` : "");
+    $("fx-send").disabled = !!d.pending;
+  } catch (e) { box.className = "geo out"; box.textContent = e.message; }
+}
+async function sendFix() {
+  const entry = { date: $("fx-date").value, start: $("fx-start").value, end: $("fx-end").value, breakMin: $("fx-break").value, note: $("fx-note").value.trim() };
+  if (!entry.start && !entry.end && entry.breakMin === "") return toast("申請したい出勤・退勤の時刻か休憩を入力してください", "err");
+  if (!entry.note) return toast("申請の理由を入力してください", "err");
+  const btn = $("fx-send"); btn.disabled = true;
+  try {
+    const r = await api("requestFix", { entry });
+    toast(`${jpDate(entry.date)}の${r.kind}を申請しました`);
+    A.keepTab = true; A.tab = "fix"; await loadAtt();
+  } catch (e) { toast(e.message, "err"); btn.disabled = false; }
+}
+const FIX_TAG = { "承認待ち": "mid", "承認": "ok", "却下": "ng", "取消": "" };
+function fixCompare(f) {
+  const old = `${f.oldStart || "—"}〜${f.oldEnd || "—"}　休憩${f.oldBreak === "" ? 0 : f.oldBreak}分`;
+  const nw = `${f.start || f.oldStart || "—"}〜${f.end || f.oldEnd || "—"}　休憩${f.breakMin === "" ? (f.oldBreak === "" ? 0 : f.oldBreak) : f.breakMin}分`;
+  return `<div class="fix-cmp"><span class="l">元の記録</span><span>${esc(old)}</span><span class="l">申請</span><span class="new">${esc(nw)}</span></div>`;
+}
+async function loadMyFixes() {
+  try {
+    const list = await api("myFixes");
+    $("fx-list").innerHTML = list.length ? list.map(f => `<div class="fix-item">
+      <div class="fix-head"><b>${jpDate(f.date)}</b><span class="tag ${FIX_TAG[f.status] || ""}">${esc(f.status)}</span></div>
+      <div class="muted" style="font-size:12px">${esc(f.kind)}　申請 ${esc(f.at.slice(5, 16))}</div>
+      ${fixCompare(f)}
+      <div class="muted" style="font-size:13px">理由：${esc(f.note)}</div>
+      ${f.comment ? `<div style="font-size:13px;margin-top:4px">管理者より：${esc(f.comment)}</div>` : ""}
+      ${f.status === "承認待ち" ? `<button class="link-btn" onclick="cancelFix('${f.id}')">この申請を取り消す</button>` : ""}
+    </div>`).join("") : '<p class="muted">まだ申請はありません。</p>';
+  } catch (e) { $("fx-list").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+async function cancelFix(id) {
+  try { await api("cancelFix", { id }); toast("申請を取り消しました", "info"); A.keepTab = true; A.tab = "fix"; await loadAtt(); }
+  catch (e) { toast(e.message, "err"); }
+}
+
+/* ---- 承認（管理者） ---- */
+A.fixFilter = "pending";
+function setFixFilter(f) { A.fixFilter = f; document.querySelectorAll("#adm-fix-seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === f)); loadAdminFixes(); }
+async function loadAdminFixes() {
+  const box = $("adm-fix-list");
+  box.innerHTML = '<p class="muted">読み込み中…</p>';
+  try {
+    const r = await api("adminFixes", { status: A.fixFilter });
+    boot.pendingFixes = r.pending;
+    document.querySelector('[data-mode="att"]').innerHTML = `勤怠管理${r.pending ? `<span class="badge-n">${r.pending}</span>` : ""}`;
+    box.innerHTML = r.list.length ? r.list.map(f => `<div class="fix-item">
+      <div class="fix-head"><span><b>${esc(f.name)}</b>　${jpDate(f.date)}</span><span class="tag ${FIX_TAG[f.status] || ""}">${esc(f.status)}</span></div>
+      <div class="muted" style="font-size:12px">${esc(f.kind)}　申請 ${esc(f.at.slice(5, 16))}</div>
+      ${fixCompare(f)}
+      <div style="font-size:13px">理由：${esc(f.note)}</div>
+      ${f.status === "承認待ち" ? `<div class="fix-actions"><input id="cm-${f.id}" placeholder="コメント（却下のときは必須）" maxlength="200">
+        <button class="btn-ng" onclick="decideFix('${f.id}',false)">却下</button><button class="btn-ok" onclick="decideFix('${f.id}',true)">承認</button></div>`
+        : `<div class="muted" style="font-size:12px;margin-top:4px">${esc(f.doneBy)} ${esc(f.doneAt.slice(5, 16))}${f.comment ? "　" + esc(f.comment) : ""}</div>`}
+    </div>`).join("") : `<p class="muted">${A.fixFilter === "pending" ? "承認待ちの申請はありません。" : "申請はまだありません。"}</p>`;
+  } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+async function decideFix(id, approve) {
+  const comment = ($("cm-" + id) || {}).value || "";
+  if (!approve && !comment.trim()) return toast("却下の理由をコメントに入力してください", "err");
+  try {
+    await api("decideFix", { id, approve, comment });
+    toast(approve ? "承認して、記録に反映しました" : "却下しました", approve ? "ok" : "info");
+    loadAdminFixes(); loadRecords();
+  } catch (e) { toast(e.message, "err"); }
+}
+
+/* ---- 店の位置（管理者） ---- */
+async function loadStore() {
+  const box = $("adm-store-body");
+  box.innerHTML = '<p class="muted">読み込み中…</p>';
+  try {
+    const st = await api("getStore");
+    box.innerHTML = `<p style="margin-bottom:10px">${st.ready ? `店の位置：<b>${st.lat}, ${st.lng}</b>　<a href="https://www.google.com/maps?q=${st.lat},${st.lng}" target="_blank" rel="noopener">地図で確認</a>` : '<span style="color:var(--ng);font-weight:700">店の位置がまだ設定されていません。スタッフは打刻できません。</span>'}</p>
+      <p class="muted" style="font-size:13px;margin-bottom:8px">店の中（スタッフが打刻する場所）で押してください。数秒かけて現在地を取ります。</p>
+      <button class="btn-geo" id="st-here" onclick="setStoreHere()" style="border:1px solid var(--brass);color:var(--brass);border-radius:10px;padding:11px;font-weight:700;width:100%">今いる場所を店の位置にする</button>
+      <div id="st-res" class="geo hidden" style="margin-top:8px"></div>
+      <div class="kv" style="margin-top:14px">
+        <label for="st-radius">打刻できる範囲(m)</label><input type="number" id="st-radius" min="1" max="1000" value="${st.radius}">
+        <label for="st-acc">位置の誤差の上限(m)</label><input type="number" id="st-acc" min="5" max="1000" value="${st.maxAcc}">
+      </div>
+      <button class="btn-main" onclick="saveStoreRange()">範囲を保存</button>
+      <div style="margin-top:14px"><button class="btn-ghost" style="width:100%" onclick="testHere()">今いる場所で打刻できるか試す</button></div>`;
+  } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+async function setStoreHere() {
+  const res = $("st-res"), btn = $("st-here");
+  res.classList.remove("hidden"); res.className = "geo"; res.textContent = "現在地を取得しています…"; btn.disabled = true;
+  try {
+    // 店の位置は打刻の基準になるので、長めに測って誤差のいちばん小さい値を使う
+    const best = await getGeo(15000, 5);
+    if (!confirm(`この場所（誤差 約${Math.round(best.accuracy)}m）を店の位置にしますか？`)) { res.textContent = "取りやめました。"; btn.disabled = false; return; }
+    await api("saveStore", { store: { geo: best } });
+    toast("店の位置を保存しました"); loadStore();
+  } catch (e) { res.className = "geo out"; res.textContent = e.message; btn.disabled = false; }
+}
+async function saveStoreRange() {
+  try { await api("saveStore", { store: { radius: $("st-radius").value, maxAcc: $("st-acc").value } }); toast("範囲を保存しました"); loadStore(); }
+  catch (e) { toast(e.message, "err"); }
+}
+async function testHere() {
+  const res = $("st-res"); res.classList.remove("hidden"); res.className = "geo"; res.textContent = "現在地を確認しています…";
+  try { const c = await api("checkLocation", { geo: await getGeo() }); res.className = "geo " + (c.inRange ? "in" : "out"); res.textContent = c.inRange ? `打刻できます（店から約${c.distance}m、誤差${c.accuracy}m）` : c.reason; }
+  catch (e) { res.className = "geo out"; res.textContent = e.message; }
 }
 
 /* 記録 */
@@ -889,8 +1127,8 @@ async function loadRecords() {
     const d = r.date.slice(5).replace("-", "/");
     const who = admin && !L.name ? esc(r.name) + "　" : "";
     const body = r.status === "欠勤" ? `${who}<span class="tag ng">欠勤</span>`
-      : `${who}${esc(r.start)}〜${r.end ? esc(r.end) : "<span class='tag mid'>退勤未送信</span>"}${r.inKind === "遅刻" ? " <span class='tag mid'>遅刻</span>" : ""}${r.outKind === "早退" ? " <span class='tag mid'>早退</span>" : ""}`;
-    const notes = [r.inNote, r.outNote].filter(Boolean).map(esc).join("／");
+      : `${who}${esc(r.start)}〜${r.end ? esc(r.end) : "<span class='tag mid'>退勤なし</span>"}${r.inKind === "遅刻" ? " <span class='tag mid'>遅刻</span>" : ""}${r.outKind === "早退" ? " <span class='tag mid'>早退</span>" : ""}`;
+    const notes = [r.inNote, r.outNote, r.fixNote ? "打刻修正あり" : "", admin && r.inLoc ? "出勤 " + r.inLoc : "", admin && r.outLoc ? "退勤 " + r.outLoc : ""].filter(Boolean).map(esc).join("／");
     return `<div class="rec"><span class="d">${d}</span><span>${body}</span><span>${r.workMin !== "" && r.outKind ? hm(r.workMin) : ""}</span>${notes ? `<span class="note">${notes}</span>` : ""}</div>`;
   }).join("") : '<p class="muted">この月の記録はまだありません。</p>';
 }
@@ -913,7 +1151,7 @@ function openAttSummary() {
 }
 
 /* ================= シフト決定（管理者） ================= */
-const PRESET = { A: { start: "19:00", end: "03:00" }, B: { start: "19:00", end: "23:30" }, C: { start: "20:00", end: "01:00" }, D: { start: "22:00", end: "03:00" } };
+const PRESET = { A: { start: "19:00", end: "03:00" }, B: { start: "19:00", end: "23:30" }, C: { start: "21:00", end: "05:00" }, D: { start: "23:00", end: "05:00" } };
 const Dd = { month: null, wishes: {}, decided: {}, days: 30, date: null, rowNames: [], dirty: new Set(), timer: null, saving: false, showOthers: false };
 function hmShort(t) { const [h, m] = String(t).split(":"); return Number(h) + ":" + m; }
 function sortMin(t) { const [h, m] = t.split(":").map(Number); return (h < 6 ? h + 24 : h) * 60 + m; }
@@ -922,7 +1160,7 @@ function decWd(i) { const [y, m] = Dd.month.split("_").map(Number); return new D
 function wishOf(name, i) {
   const r = Dd.wishes[name]; if (!r || !r.data) return { keys: [], ng: false, ot: false, none: true };
   const keys = KEYS.filter(k => r.data[k] && r.data[k][i] === "o");
-  return { keys, ng: !keys.length && KEYS.some(k => r.data[k] && r.data[k][i] === "x"), ot: !!(r.data.OT && r.data.OT[i] === "o"), none: false };
+  return { keys, ng: !keys.length && KEYS.some(k => r.data[k] && r.data[k][i] === "x"), ot: !!(r.data.OT && r.data.OT[i] === "o"), otNo: !!(r.data.OT && r.data.OT[i] === "x"), none: false };
 }
 function dayList(date) { return (Dd.decided[date] || []).slice(); }
 function availCount(i) { return boot.staff.filter(n => wishOf(n, i).keys.length).length; }
@@ -966,7 +1204,7 @@ function wishBadges(w) {
   if (w.none) return '<span>未入力</span>';
   if (w.ng) return '<span style="color:var(--ng)">× 不可</span>';
   if (!w.keys.length) return '<span>未入力</span>';
-  return w.keys.map(k => `<span class="key" style="background:var(--${k})">${k}</span>`).join("") + (w.ot ? " ☀残業可" : "");
+  return w.keys.map(k => `<span class="key" style="background:var(--${k})">${k}</span>`).join("") + (w.ot ? " ☀残業可" : w.otNo ? ' <span style="color:var(--ng)">残業不可</span>' : "");
 }
 function decRow(name, idx, i, list) {
   const e = list.find(x => x.name === name), w = wishOf(name, i);
