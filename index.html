@@ -339,7 +339,7 @@ a{color:var(--brass)}
     <div class="section"><button class="btn-ghost" style="width:100%" onclick="openMonthLine()">日付を選んでLINE用にまとめる</button></div>
   </main>
 
-  <div class="foot">v20261204d</div>
+  <div class="foot">v20261207</div>
 </div>
 
 <div id="toast" class="hidden" role="status"></div>
@@ -817,6 +817,10 @@ async function loadAtt() {
   $("att-form").innerHTML = '<p class="muted">読み込み中…</p>';
   try { A.today = await api("attToday"); } catch (e) { $("att-form").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   const t = A.today, r = t.record;
+  if (!t.store || t.fixFrom === undefined) { // GASが古いバージョンのまま
+    $("att-form").innerHTML = '<p class="err">サーバー（GAS）が古いバージョンのままのため、打刻できません。管理者に「デプロイを管理 → 編集 → 新バージョン」でのデプロイを依頼してください。</p>';
+    return;
+  }
   $("att-date").textContent = jpDate(t.today);
   const st = !r ? ["未出勤", "ng"] : r.status === "勤務中" ? ["勤務中", "mid"] : r.status === "退勤済" ? ["退勤済", "ok"] : r.status === "欠勤" ? ["欠勤", "ng"] : [r.status, "mid"];
   $("att-status").textContent = st[0]; $("att-status").className = "tag " + st[1];
