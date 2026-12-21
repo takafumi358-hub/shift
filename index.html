@@ -332,14 +332,18 @@ a{color:var(--brass)}
       <div class="save-state"><span class="dot" id="dec-dot"></span><span id="dec-label"></span></div>
     </div>
     <div class="section">
+      <div class="row" style="margin-bottom:8px">
+        <span class="muted" id="dec-synced"></span>
+        <button class="btn-ghost" id="dec-reload" onclick="refreshDecide(false)">↻ 最新の希望を読み込む</button>
+      </div>
       <div id="dec-cal" class="cal dec-cal" aria-label="カレンダー"></div>
-      <p class="hint">日付を押すと、その日に出勤できる人が出ます。数字は「決定した人数／出勤できる人数」です。</p>
+      <p class="hint">日付を押すと、その日に出勤できる人が出ます。数字は「決定した人数／出勤できる人数」です。スタッフが希望を変えると、30秒ほどで自動的に反映されます。</p>
     </div>
     <div class="section panel" id="dec-day"></div>
     <div class="section"><button class="btn-ghost" style="width:100%" onclick="openMonthLine()">日付を選んでLINE用にまとめる</button></div>
   </main>
 
-  <div class="foot">v20261207</div>
+  <div class="foot">v20261221</div>
 </div>
 
 <div id="toast" class="hidden" role="status"></div>
@@ -631,6 +635,28 @@ function paintWeekday(w) {
   renderShift(); schedSave(S.viewName);
   toast(`${WD[w]}曜日 ${idx.length}日分を${all ? "取り消しました" : "入力しました"}`, "info");
 }
+/**
+ * シフト入力画面で、ほかの人の入力を取り込む（自動更新）。
+ * 保存待ちの人の分（自分が編集中の分）は上書きしない。
+ */
+let shiftRefreshing = false;
+async function refreshShiftOthers() {
+  if (mode !== "shift" || shiftRefreshing || S.saving) return;
+  shiftRefreshing = true;
+  const month = S.month;
+  try {
+    const r = await api("getShift", { month });
+    if (month !== S.month || mode !== "shift" || S.saving) return;
+    let changed = false;
+    Object.keys(r.data || {}).forEach(n => {
+      if (S.dirty.has(n)) return;
+      if (JSON.stringify(r.data[n]) !== JSON.stringify(S.data[n])) { S.data[n] = r.data[n]; changed = true; }
+    });
+    if (changed) renderShift();
+  } catch (e) { /* 自動更新の失敗は表示しない */ }
+  finally { shiftRefreshing = false; }
+}
+
 function selectStaff(n) { flushShift().catch(() => {}); S.viewName = n; renderShift(); }
 
 async function setConfirmed(v) {
@@ -1158,7 +1184,7 @@ function openAttSummary() {
 
 /* ================= シフト決定（管理者） ================= */
 const PRESET = { A: { start: "19:00", end: "03:00" }, B: { start: "19:00", end: "23:30" }, C: { start: "21:00", end: "05:00" }, D: { start: "23:00", end: "05:00" } };
-const Dd = { month: null, wishes: {}, decided: {}, days: 30, date: null, rowNames: [], dirty: new Set(), timer: null, saving: false, showOthers: false };
+const Dd = { month: null, wishes: {}, decided: {}, days: 30, date: null, rowNames: [], dirty: new Set(), timer: null, saving: false, showOthers: false, sig: "", pendingRender: false };
 function hmShort(t) { const [h, m] = String(t).split(":"); return Number(h) + ":" + m; }
 function sortMin(t) { const [h, m] = t.split(":").map(Number); return (h < (boot && boot.dayChangeHour || 8) ? h + 24 : h) * 60 + m; }
 function decYmd(i) { return Dd.month.replace("_", "-") + "-" + pad(i + 1); }
@@ -1176,6 +1202,7 @@ async function loadDecide() {
   try {
     const [w, d] = await Promise.all([api("getShift", { month: Dd.month }), api("getDecided", { month: Dd.month })]);
     Dd.wishes = w.data || {}; Dd.days = w.days; Dd.decided = d.data || {};
+    Dd.sig = JSON.stringify(Dd.wishes); markSynced();
     decSave(Dd.dirty.size ? "dirty" : "ok");
   } catch (e) { decSave("err"); toast("読み込めませんでした：" + e.message, "err"); }
   const prefix = Dd.month.replace("_", "-");
@@ -1204,7 +1231,55 @@ function renderDecCal() {
   }
   $("dec-cal").innerHTML = h;
 }
-function selectDecDate(date) { Dd.date = date; Dd.showOthers = false; renderDecCal(); renderDecDay(); $("dec-day").scrollIntoView({ behavior: "smooth", block: "start" }); }
+function selectDecDate(date) { Dd.date = date; Dd.showOthers = false; renderDecCal(); renderDecDay(); $("dec-day").scrollIntoView({ behavior: "smooth", block: "start" }); refreshDecide(true); }
+
+/* ---- スタッフの希望の変更を取り込む（自動更新） ---- */
+function markSynced() {
+  const d = new Date();
+  $("dec-synced").textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} 時点の希望`;
+}
+/** 時刻の入力中・LINE用テキストの編集中は画面を描き直さない（入力が消えるため） */
+function decEditing() {
+  const a = document.activeElement;
+  return !!(a && $("dec-day").contains(a) && (a.tagName === "INPUT" || a.tagName === "TEXTAREA"));
+}
+let decRefreshing = false;
+/**
+ * 最新のシフト希望（とシフト決定）を読み直す。
+ * silent=true は自動更新：変化がなければ何もしない。保存待ちの決定は上書きしない。
+ */
+async function refreshDecide(silent) {
+  if (mode !== "decide" || decRefreshing) return;
+  decRefreshing = true;
+  const month = Dd.month;
+  if (!silent) { $("dec-reload").disabled = true; }
+  try {
+    const keepDecided = Dd.dirty.size || Dd.saving;
+    const [w, d] = await Promise.all([api("getShift", { month }), keepDecided ? null : api("getDecided", { month })]);
+    if (month !== Dd.month || mode !== "decide") return;
+    const sig = JSON.stringify(w.data || {});
+    const changed = sig !== Dd.sig;
+    const decChanged = d && JSON.stringify(d.data || {}) !== JSON.stringify(Dd.decided);
+    Dd.wishes = w.data || {}; Dd.days = w.days; Dd.sig = sig;
+    if (d && !Dd.dirty.size && !Dd.saving) Dd.decided = d.data || {};
+    markSynced();
+    if (changed || decChanged || !silent) {
+      renderDecCal();
+      if (!decEditing()) renderDecDay(); else Dd.pendingRender = true;
+    }
+    if (changed && silent) toast("スタッフのシフト希望が更新されました", "info");
+    if (!silent) toast(changed ? "最新の希望を読み込みました" : "希望に変更はありません", "info");
+  } catch (e) {
+    if (!silent) toast("読み込めませんでした：" + e.message, "err");
+  } finally {
+    decRefreshing = false;
+    if (!silent) $("dec-reload").disabled = false;
+  }
+}
+// 入力欄から離れたら、保留していた描き直しを行う
+document.addEventListener("focusout", () => setTimeout(() => {
+  if (Dd.pendingRender && mode === "decide" && !decEditing()) { Dd.pendingRender = false; renderDecDay(); }
+}, 0));
 
 function wishBadges(w) {
   if (w.none) return '<span>未入力</span>';
@@ -1327,7 +1402,17 @@ async function flushDecide() {
   const ok = await Dd.saving; Dd.saving = false; return ok;
 }
 window.addEventListener("beforeunload", e => { if (Dd.dirty.size) { flushDecide(); e.preventDefault(); e.returnValue = ""; } });
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushDecide(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") { flushDecide(); return; }
+  // スマホで別のアプリから戻ってきたとき
+  if (!boot) return;
+  if (mode === "decide") refreshDecide(true); else if (mode === "shift") refreshShiftOthers();
+});
+setInterval(() => {
+  if (!boot || document.visibilityState !== "visible") return;
+  if (mode === "decide") refreshDecide(true);
+  else if (mode === "shift") refreshShiftOthers();
+}, 30000);
 
 /* モーダル */
 function openModal(title, text) { $("modal-title").textContent = title; $("modal-text").value = text; $("modal-text").readOnly = true; $("modal").classList.remove("hidden"); }
